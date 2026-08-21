@@ -3,3 +3,18 @@ out/
 dist/
 *.log
 .DS_Store
+*.tsbuildinfo
+
+# Compiled output from an errant `tsc` run once landed committed inside
+# src/ (a .js + .d.ts twin next to every .ts/.tsx). Vite/esbuild resolve
+# extensionless imports to .js before .tsx, so those stale twins silently
+# shadowed real source edits. Every src/**/*.js here is generated - there
+# is no hand-authored plain JS in this project.
+#
+# Exception: src/preload/index.d.ts is NOT generated - it's the standard
+# electron-toolkit hand-authored bridge (`declare global { interface
+# Window { api: KontabApi } }`) that tsconfig.web.json's `include` relies
+# on for window.api typing in the renderer. Keep it tracked.
+src/**/*.js
+src/**/*.d.ts
+!src/preload/index.d.ts
