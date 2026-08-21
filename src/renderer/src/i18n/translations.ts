@@ -199,7 +199,10 @@ export const translations: Record<Lang, Record<string, string>> = {
     markPaid: 'Marquer payé',
     finalize: 'Finaliser',
     iriPlaceholderWarning:
-      'Les tranches IRI et les taux OFATMA proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant toute paie réelle.'
+      'Les tranches IRI et les taux OFATMA proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant toute paie réelle.',
+    submit: 'Soumettre',
+    exportCsv: 'Exporter CSV',
+    declarationHistory: 'Historique des déclarations'
   },
   en: {
     appName: 'Kontab',
@@ -399,7 +402,10 @@ export const translations: Record<Lang, Record<string, string>> = {
     markPaid: 'Mark Paid',
     finalize: 'Finalize',
     iriPlaceholderWarning:
-      'IRI brackets and OFATMA rates come from internal reference tables — verify with DGI before running real payroll.'
+      'IRI brackets and OFATMA rates come from internal reference tables — verify with DGI before running real payroll.',
+    submit: 'Submit',
+    exportCsv: 'Export CSV',
+    declarationHistory: 'Declaration History'
   },
   ht: {
     appName: 'Kontab',
@@ -599,7 +605,10 @@ export const translations: Record<Lang, Record<string, string>> = {
     markPaid: 'Make Peye',
     finalize: 'Finalize',
     iriPlaceholderWarning:
-      'Tranch IRI ak to OFATMA yo soti nan tab referans entèn — verifye yo ak DGI anvan ou fè yon peman salè reyèl.'
+      'Tranch IRI ak to OFATMA yo soti nan tab referans entèn — verifye yo ak DGI anvan ou fè yon peman salè reyèl.',
+    submit: 'Soumèt',
+    exportCsv: 'Ekspòte CSV',
+    declarationHistory: 'Istorik Deklarasyon'
   }
 }
 

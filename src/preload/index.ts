@@ -107,7 +107,15 @@ const api = {
   },
   dgiTax: {
     monthlySummary: (companyId: string, periodYear: number, periodMonth: number) =>
-      invoke('dgiTax:monthlySummary', companyId, periodYear, periodMonth)
+      invoke('dgiTax:monthlySummary', companyId, periodYear, periodMonth),
+    listDeclarations: (companyId: string) => invoke('dgiTax:listDeclarations', companyId),
+    getDeclaration: (companyId: string, periodYear: number, periodMonth: number) =>
+      invoke('dgiTax:getDeclaration', companyId, periodYear, periodMonth),
+    generateDeclaration: (companyId: string, periodYear: number, periodMonth: number) =>
+      invoke('dgiTax:generateDeclaration', companyId, periodYear, periodMonth),
+    finalizeDeclaration: (companyId: string, id: string) => invoke('dgiTax:finalizeDeclaration', companyId, id),
+    markSubmitted: (companyId: string, id: string) => invoke('dgiTax:markSubmitted', companyId, id),
+    exportCsv: (companyId: string, id: string) => invoke('dgiTax:exportCsv', companyId, id)
   },
   employees: {
     list: (companyId: string) => invoke('employees:list', companyId),

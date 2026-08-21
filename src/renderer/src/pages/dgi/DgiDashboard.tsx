@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { formatMoney } from '../../lib/format'
-import type { DgiMonthlySummary } from '../../../../shared/types'
+import type { DgiDeclaration, DgiMonthlySummary } from '../../../../shared/types'
 
 const MONTH_NAMES_HT = [
   'Janvye', 'Fevriye', 'Mas', 'Avril', 'Me', 'Jen',
@@ -9,10 +9,21 @@ const MONTH_NAMES_HT = [
 ]
 
 /**
- * Read-only monthly TCA dashboard. Computes live from invoices/bills via
- * dgiTax:monthlySummary (see src/main/ipc/dgiTax.ts) - does not create or
- * touch a dgi_declarations row. "Generate declaration" (draft -> finalized
- * -> submitted, DGI-formatted CSV/PDF export) is Phase 5.
+ * Monthly TCA dashboard + declaration workflow. The live summary
+ * (dgiTax:monthlySummary) and a persisted declaration snapshot
+ * (dgi_declarations, via dgiTax:generateDeclaration/finalizeDeclaration/
+ * markSubmitted) are deliberately separate: the summary always reflects
+ * today's ledger, the declaration is a point-in-time record of what was
+ * (about to be) filed, locked once it moves past 'draft'.
+ *
+ * The CSV export (exportCsv) is a plain labeled summary, not a rendering of
+ * DGI's actual official form - this app doesn't have a confirmed layout for
+ * that. Same for the underlying numbers: withholding_entries (acompte
+ * provisionnel / retenue à la source) stays untouched here on purpose -
+ * auto-generating those would mean guessing at thresholds/rates this
+ * session has no confirmed source for, which is exactly the kind of
+ * placeholder-with-real-consequences this app is already careful to flag
+ * rather than silently invent.
  */
 export default function DgiDashboard(): React.JSX.Element {
   const { activeCompany, t } = useApp()
@@ -20,21 +31,56 @@ export default function DgiDashboard(): React.JSX.Element {
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [summary, setSummary] = useState<DgiMonthlySummary | null>(null)
+  const [declaration, setDeclaration] = useState<DgiDeclaration | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
+  const load = async (): Promise<void> => {
     if (!activeCompany) return
     setLoading(true)
-    window.api.dgiTax
-      .monthlySummary(activeCompany.id, year, month)
-      .then((s) => setSummary(s as DgiMonthlySummary))
-      .finally(() => setLoading(false))
+    try {
+      const [s, d] = await Promise.all([
+        window.api.dgiTax.monthlySummary(activeCompany.id, year, month),
+        window.api.dgiTax.getDeclaration(activeCompany.id, year, month)
+      ])
+      setSummary(s as DgiMonthlySummary)
+      setDeclaration(d as DgiDeclaration | undefined)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCompany, year, month])
 
   const years = useMemo(() => {
     const y = now.getFullYear()
     return [y - 1, y, y + 1]
   }, [now])
+
+  const handleGenerate = async (): Promise<void> => {
+    if (!activeCompany) return
+    const d = await window.api.dgiTax.generateDeclaration(activeCompany.id, year, month)
+    setDeclaration(d as DgiDeclaration)
+  }
+
+  const handleFinalize = async (): Promise<void> => {
+    if (!activeCompany || !declaration) return
+    const d = await window.api.dgiTax.finalizeDeclaration(activeCompany.id, declaration.id)
+    setDeclaration(d as DgiDeclaration)
+  }
+
+  const handleSubmit = async (): Promise<void> => {
+    if (!activeCompany || !declaration) return
+    const d = await window.api.dgiTax.markSubmitted(activeCompany.id, declaration.id)
+    setDeclaration(d as DgiDeclaration)
+  }
+
+  const handleExport = async (): Promise<void> => {
+    if (!activeCompany || !declaration) return
+    await window.api.dgiTax.exportCsv(activeCompany.id, declaration.id)
+  }
 
   return (
     <div className="max-w-4xl">
@@ -75,6 +121,21 @@ export default function DgiDashboard(): React.JSX.Element {
           {summary && (
             <div className="text-xs text-ink-500 pb-1.5">
               {summary.periodStart} → {summary.periodEnd}
+            </div>
+          )}
+          {declaration && (
+            <div className="text-xs pb-1.5 ml-auto">
+              <span
+                className={`px-2 py-0.5 font-medium ${
+                  declaration.status === 'submitted'
+                    ? 'bg-brand-100 text-brand-700'
+                    : declaration.status === 'finalized'
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'bg-ink-100 text-ink-600'
+                }`}
+              >
+                {t(declaration.status)}
+              </span>
             </div>
           )}
         </div>
@@ -118,10 +179,34 @@ export default function DgiDashboard(): React.JSX.Element {
         )}
       </div>
 
-      <div className="flex justify-end mt-3">
-        <button type="button" className="qb-btn-primary" disabled title={t('placeholderFiguresWarning')}>
-          {t('generate')} {t('dgiDeclaration')}
-        </button>
+      {declaration && declaration.status !== 'draft' && (
+        <div className="text-xs text-ink-500 mt-2">
+          {declaration.status === 'submitted' ? t('submitted') : t('finalized')}
+          {declaration.generated_at ? ` · ${declaration.generated_at}` : ''}
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2 mt-3">
+        {(!declaration || declaration.status === 'draft') && (
+          <button type="button" onClick={handleGenerate} className="qb-btn-secondary">
+            {t('generate')} {t('dgiDeclaration')}
+          </button>
+        )}
+        {declaration && declaration.status === 'draft' && (
+          <button type="button" onClick={handleFinalize} className="qb-btn-secondary">
+            {t('finalize')}
+          </button>
+        )}
+        {declaration && declaration.status === 'finalized' && (
+          <button type="button" onClick={handleSubmit} className="qb-btn-secondary">
+            {t('submit')}
+          </button>
+        )}
+        {declaration && (
+          <button type="button" onClick={handleExport} className="qb-btn-primary">
+            {t('exportCsv')}
+          </button>
+        )}
       </div>
     </div>
   )
