@@ -1,6 +1,8 @@
 import { ipcMain } from 'electron'
 import { openCompanyDb } from '../db/company'
 import { refreshOverdueStatuses } from './invoices'
+import { round2 } from '../ledger/postingService'
+import { getAccountBalances, getAccountMovements } from '../ledger/queries'
 import type { Account, ARAgingRow, BalanceSheet, Contact, DashboardSummary, Invoice, ProfitAndLoss } from '../../shared/types'
 
 function daysBetween(a: Date, b: Date): number {
@@ -11,72 +13,32 @@ export function registerReportHandlers(): void {
   ipcMain.handle(
     'reports:profitAndLoss',
     (_e, companyId: string, periodStart: string, periodEnd: string) => {
+      // Phase 6: reads straight off the ledger (getAccountMovements) instead
+      // of separately querying invoice_items/expenses/bill_items - every
+      // income/expense-posting document (invoices, bills, expenses, and
+      // whatever posts to the ledger in the future) shows up here for free,
+      // with no per-document-type query to keep in sync.
       const db = openCompanyDb(companyId)
       const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
-      const accountMap = new Map(accounts.map((a) => [a.id, a]))
+      const movements = getAccountMovements(db, periodStart, periodEnd)
 
-      const incomeRows = db
-        .prepare(
-          `SELECT ii.account_id as account_id, SUM(ii.amount) as total
-           FROM invoice_items ii
-           JOIN invoices i ON i.id = ii.invoice_id
-           WHERE i.status != 'draft' AND i.status != 'void'
-             AND i.issue_date >= ? AND i.issue_date <= ?
-           GROUP BY ii.account_id`
-        )
-        .all(periodStart, periodEnd) as { account_id: string | null; total: number }[]
+      const income = accounts
+        .filter((a) => a.type === 'income' && movements.get(a.id))
+        .map((a) => ({ account: a, total: movements.get(a.id)! }))
 
-      // Expense side of P&L used to only look at the ad-hoc `expenses` table -
-      // it missed every posted vendor bill (bill_items), which would have
-      // understated expenses (and overstated net income) for any company
-      // using Bills instead of/alongside Expenses. Summed in each document's
-      // own currency without FX conversion, same simplification the rest of
-      // this file already applies to invoices/expenses.
-      const expenseRows = db
-        .prepare(
-          `SELECT account_id, SUM(amount) as total FROM (
-             SELECT account_id, amount FROM expenses WHERE date >= ? AND date <= ?
-             UNION ALL
-             SELECT bi.account_id as account_id, bi.amount as amount
-             FROM bill_items bi JOIN bills b ON b.id = bi.bill_id
-             WHERE b.status != 'draft' AND b.status != 'void'
-               AND b.bill_date >= ? AND b.bill_date <= ?
-           )
-           GROUP BY account_id`
-        )
-        .all(periodStart, periodEnd, periodStart, periodEnd) as {
-        account_id: string | null
-        total: number
-      }[]
+      const expense = accounts
+        .filter((a) => a.type === 'expense' && movements.get(a.id))
+        .map((a) => ({ account: a, total: movements.get(a.id)! }))
 
-      const fallbackIncomeAccount = accounts.find((a) => a.subtype === 'sales')
-      const fallbackExpenseAccount = accounts.find((a) => a.subtype === 'other_expense')
-
-      const income = incomeRows
-        .filter((r) => r.total)
-        .map((r) => ({
-          account: (r.account_id ? accountMap.get(r.account_id) : undefined) ?? fallbackIncomeAccount!,
-          total: r.total
-        }))
-        .filter((r) => r.account)
-
-      const expense = expenseRows
-        .filter((r) => r.total)
-        .map((r) => ({
-          account: (r.account_id ? accountMap.get(r.account_id) : undefined) ?? fallbackExpenseAccount!,
-          total: r.total
-        }))
-        .filter((r) => r.account)
-
-      const totalIncome = income.reduce((s, r) => s + r.total, 0)
-      const totalExpense = expense.reduce((s, r) => s + r.total, 0)
+      const totalIncome = round2(income.reduce((s, r) => s + r.total, 0))
+      const totalExpense = round2(expense.reduce((s, r) => s + r.total, 0))
 
       const result: ProfitAndLoss = {
         income,
         expense,
-        totalIncome: Math.round(totalIncome * 100) / 100,
-        totalExpense: Math.round(totalExpense * 100) / 100,
-        netIncome: Math.round((totalIncome - totalExpense) * 100) / 100,
+        totalIncome,
+        totalExpense,
+        netIncome: round2(totalIncome - totalExpense),
         periodStart,
         periodEnd
       }
@@ -85,79 +47,63 @@ export function registerReportHandlers(): void {
   )
 
   ipcMain.handle('reports:balanceSheet', (_e, companyId: string, asOf: string) => {
+    // Phase 6: a true balance sheet built from every account's actual ledger
+    // balance as of `asOf`, not just the three hardcoded cash/AR/AP lines
+    // the old hand-rolled version had - inventory, fixed assets, ONA/OFATMA/
+    // IRI payables, MonCash/Natcash clearing, all show up automatically the
+    // moment something posts to them.
     const db = openCompanyDb(companyId)
     const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
+    const balances = getAccountBalances(db, asOf)
+    const nonZero = (a: Account): boolean => Math.abs(balances.get(a.id) ?? 0) > 0.005
 
-    const receivableRow = db
-      .prepare(
-        `SELECT COALESCE(SUM(total - amount_paid), 0) as total FROM invoices
-         WHERE status != 'draft' AND status != 'void' AND issue_date <= ?`
-      )
-      .get(asOf) as { total: number }
+    const assets = accounts
+      .filter((a) => a.type === 'asset' && nonZero(a))
+      .map((a) => ({ account: a, total: balances.get(a.id)! }))
+    const liabilities = accounts
+      .filter((a) => a.type === 'liability' && nonZero(a))
+      .map((a) => ({ account: a, total: balances.get(a.id)! }))
+    const equity = accounts
+      .filter((a) => a.type === 'equity' && nonZero(a))
+      .map((a) => ({ account: a, total: balances.get(a.id)! }))
 
-    const cashInRow = db
-      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM payments WHERE date <= ?')
-      .get(asOf) as { total: number }
+    // Nothing closes income/expense into retained_earnings at period-end
+    // (no such step exists yet), so current-to-date net income still sits
+    // in income/expense accounts. Folded into equity as "current earnings"
+    // on the retained_earnings line, same way QuickBooks shows it before a
+    // formal year-end close - this is what makes assets = liabilities +
+    // equity hold exactly, given the ledger's own balanced-entry invariant.
+    let netIncomeToDate = 0
+    for (const a of accounts) {
+      const bal = balances.get(a.id) ?? 0
+      if (a.type === 'income') netIncomeToDate = round2(netIncomeToDate + bal)
+      if (a.type === 'expense') netIncomeToDate = round2(netIncomeToDate - bal)
+    }
+    const retainedEarningsAccount = accounts.find((a) => a.subtype === 'retained_earnings')
+    if (retainedEarningsAccount) {
+      const idx = equity.findIndex((r) => r.account.id === retainedEarningsAccount.id)
+      const existing = idx >= 0 ? equity[idx].total : 0
+      const combined = round2(existing + netIncomeToDate)
+      if (Math.abs(combined) > 0.005) {
+        const row = { account: retainedEarningsAccount, total: combined }
+        if (idx >= 0) equity[idx] = row
+        else equity.push(row)
+      } else if (idx >= 0) {
+        equity.splice(idx, 1)
+      }
+    }
 
-    const cashOutRow = db
-      .prepare(
-        "SELECT COALESCE(SUM(amount + tax_amount), 0) as total FROM expenses WHERE status = 'paid' AND date <= ?"
-      )
-      .get(asOf) as { total: number }
-
-    // Money paid out against a vendor bill leaves the bank same as an
-    // expense payment does - missing this made cash look bigger than it
-    // actually is for any company using Bills.
-    const billCashOutRow = db
-      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM bill_payments WHERE date <= ?')
-      .get(asOf) as { total: number }
-
-    const payableRow = db
-      .prepare(
-        "SELECT COALESCE(SUM(amount + tax_amount), 0) as total FROM expenses WHERE status = 'unpaid' AND date <= ?"
-      )
-      .get(asOf) as { total: number }
-
-    // Unpaid vendor bills are payables just as much as unpaid ad-hoc
-    // expenses are - this table used to be invisible to the Balance Sheet.
-    const billsPayableRow = db
-      .prepare(
-        `SELECT COALESCE(SUM(total - amount_paid), 0) as total FROM bills
-         WHERE status != 'draft' AND status != 'void' AND bill_date <= ?`
-      )
-      .get(asOf) as { total: number }
-
-    const cash = Math.round((cashInRow.total - cashOutRow.total - billCashOutRow.total) * 100) / 100
-    const receivable = Math.round(receivableRow.total * 100) / 100
-    const payable = Math.round((payableRow.total + billsPayableRow.total) * 100) / 100
-
-    const cashAccount = accounts.find((a) => a.subtype === 'cash')
-    const arAccount = accounts.find((a) => a.subtype === 'accounts_receivable')
-    const apAccount = accounts.find((a) => a.subtype === 'accounts_payable')
-    const equityAccount = accounts.find((a) => a.subtype === 'retained_earnings')
-
-    const assets = [
-      cashAccount ? { account: cashAccount, total: cash } : null,
-      arAccount ? { account: arAccount, total: receivable } : null
-    ].filter(Boolean) as { account: Account; total: number }[]
-
-    const liabilities = [apAccount ? { account: apAccount, total: payable } : null].filter(
-      Boolean
-    ) as { account: Account; total: number }[]
-
-    const totalAssets = assets.reduce((s, r) => s + r.total, 0)
-    const totalLiabilities = liabilities.reduce((s, r) => s + r.total, 0)
-    const netEquity = Math.round((totalAssets - totalLiabilities) * 100) / 100
-
-    const equity = equityAccount ? [{ account: equityAccount, total: netEquity }] : []
+    const totalAssets = round2(assets.reduce((s, r) => s + r.total, 0))
+    const totalLiabilities = round2(liabilities.reduce((s, r) => s + r.total, 0))
+    const totalEquity = round2(equity.reduce((s, r) => s + r.total, 0))
 
     const result: BalanceSheet = {
       assets,
       liabilities,
       equity,
-      totalAssets: Math.round(totalAssets * 100) / 100,
-      totalLiabilities: Math.round(totalLiabilities * 100) / 100,
-      totalEquity: netEquity,
+      totalAssets,
+      totalLiabilities,
+      totalEquity,
       asOf
     }
     return result
@@ -212,11 +158,18 @@ export function registerReportHandlers(): void {
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
     const today = now.toISOString().slice(0, 10)
 
-    const receivableRow = db
-      .prepare(
-        "SELECT COALESCE(SUM(total - amount_paid), 0) as total FROM invoices WHERE status IN ('sent','partial','overdue')"
-      )
-      .get() as { total: number }
+    // Phase 6: receivable/revenue/expenses/cash all read off the ledger now
+    // (AR account balance, income/expense movement, cash-type account
+    // balances) instead of four separate ad-hoc queries that had to be kept
+    // in sync with every new document type by hand. totalOverdue stays a
+    // direct invoices query - "overdue" is a per-invoice due-date fact, not
+    // something a single account balance can express.
+    const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
+    const balancesToday = getAccountBalances(db, today)
+    const movementsThisMonth = getAccountMovements(db, monthStart, monthEnd)
+
+    const arAccount = accounts.find((a) => a.subtype === 'accounts_receivable')
+    const totalReceivable = round2(arAccount ? balancesToday.get(arAccount.id) ?? 0 : 0)
 
     const overdueRow = db
       .prepare(
@@ -224,47 +177,92 @@ export function registerReportHandlers(): void {
       )
       .get() as { total: number }
 
-    const revenueRow = db
-      .prepare(
-        "SELECT COALESCE(SUM(subtotal), 0) as total FROM invoices WHERE status != 'draft' AND status != 'void' AND issue_date >= ? AND issue_date <= ?"
-      )
-      .get(monthStart, monthEnd) as { total: number }
+    let revenueThisMonth = 0
+    let expensesThisMonth = 0
+    for (const a of accounts) {
+      const mv = movementsThisMonth.get(a.id) ?? 0
+      if (a.type === 'income') revenueThisMonth = round2(revenueThisMonth + mv)
+      if (a.type === 'expense') expensesThisMonth = round2(expensesThisMonth + mv)
+    }
 
-    const expenseRow = db
-      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM expenses WHERE date >= ? AND date <= ?')
-      .get(monthStart, monthEnd) as { total: number }
-
-    // Same gap as profitAndLoss's expense side - vendor bills used to be
-    // invisible here too.
-    const billExpenseRow = db
-      .prepare(
-        `SELECT COALESCE(SUM(subtotal), 0) as total FROM bills
-         WHERE status != 'draft' AND status != 'void' AND bill_date >= ? AND bill_date <= ?`
-      )
-      .get(monthStart, monthEnd) as { total: number }
-
-    const cashInRow = db
-      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM payments WHERE date <= ?')
-      .get(today) as { total: number }
-    const cashOutRow = db
-      .prepare("SELECT COALESCE(SUM(amount + tax_amount), 0) as total FROM expenses WHERE status = 'paid' AND date <= ?")
-      .get(today) as { total: number }
-    const billCashOutRow = db
-      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM bill_payments WHERE date <= ?')
-      .get(today) as { total: number }
+    const cashSubtypes = new Set(['cash', 'bank_htg', 'bank_usd', 'moncash_clearing', 'natcash_clearing'])
+    let cashPosition = 0
+    for (const a of accounts) {
+      if (a.subtype && cashSubtypes.has(a.subtype)) {
+        cashPosition = round2(cashPosition + (balancesToday.get(a.id) ?? 0))
+      }
+    }
 
     const recentInvoices = db
       .prepare('SELECT * FROM invoices ORDER BY created_at DESC LIMIT 5')
       .all() as Invoice[]
 
     const result: DashboardSummary = {
-      totalReceivable: Math.round(receivableRow.total * 100) / 100,
-      totalOverdue: Math.round(overdueRow.total * 100) / 100,
-      revenueThisMonth: Math.round(revenueRow.total * 100) / 100,
-      expensesThisMonth: Math.round((expenseRow.total + billExpenseRow.total) * 100) / 100,
-      cashPosition: Math.round((cashInRow.total - cashOutRow.total - billCashOutRow.total) * 100) / 100,
+      totalReceivable,
+      totalOverdue: round2(overdueRow.total),
+      revenueThisMonth,
+      expensesThisMonth,
+      cashPosition,
       recentInvoices
     }
     return result
+  })
+
+  // The ledger's first read-only UI surface (Phase 6) - a Journal listing
+  // and a Trial Balance, so postingService.ts's work is actually visible
+  // somewhere instead of only ever being written to.
+  ipcMain.handle('reports:journal', (_e, companyId: string, periodStart: string, periodEnd: string) => {
+    const db = openCompanyDb(companyId)
+    const entries = db
+      .prepare(
+        `SELECT * FROM journal_entries WHERE entry_date >= ? AND entry_date <= ?
+         ORDER BY entry_date, posted_at`
+      )
+      .all(periodStart, periodEnd) as {
+      id: string
+      entry_date: string
+      memo: string | null
+      source_type: string
+      source_id: string | null
+      posted_at: string
+    }[]
+
+    const lineStmt = db.prepare(
+      `SELECT jl.*, a.name as account_name, a.code as account_code, c.name as contact_name
+       FROM journal_lines jl
+       JOIN accounts a ON a.id = jl.account_id
+       LEFT JOIN contacts c ON c.id = jl.contact_id
+       WHERE jl.entry_id = ?
+       ORDER BY jl.line_order`
+    )
+
+    return entries.map((e) => ({ ...e, lines: lineStmt.all(e.id) }))
+  })
+
+  ipcMain.handle('reports:trialBalance', (_e, companyId: string, asOf: string) => {
+    const db = openCompanyDb(companyId)
+    const accounts = db.prepare('SELECT * FROM accounts ORDER BY code').all() as Account[]
+    const balances = getAccountBalances(db, asOf)
+    const debitNormal = new Set(['asset', 'expense'])
+
+    const rows = accounts
+      .filter((a) => Math.abs(balances.get(a.id) ?? 0) > 0.005)
+      .map((a) => {
+        const bal = balances.get(a.id) ?? 0
+        const isDebitNormal = debitNormal.has(a.type)
+        // A balance on the "wrong" side (e.g. an overdrawn bank account, or
+        // a liability paid down past zero) still needs to land somewhere -
+        // flip columns rather than showing a negative number in a trial
+        // balance, which isn't how one is ever displayed.
+        return {
+          account: a,
+          debit: isDebitNormal ? Math.max(bal, 0) : Math.max(-bal, 0),
+          credit: isDebitNormal ? Math.max(-bal, 0) : Math.max(bal, 0)
+        }
+      })
+
+    const totalDebit = round2(rows.reduce((s, r) => s + r.debit, 0))
+    const totalCredit = round2(rows.reduce((s, r) => s + r.credit, 0))
+    return { rows, totalDebit, totalCredit, asOf }
   })
 }

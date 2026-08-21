@@ -5,6 +5,7 @@ import { is } from '@electron-toolkit/utils'
 import { app } from 'electron'
 import { companiesDir } from './registry'
 import { seedCompanyDatabase } from './seed'
+import { backfillLedger } from '../ledger/backfill'
 
 const openDatabases = new Map<string, Database.Database>()
 
@@ -29,6 +30,7 @@ export function openCompanyDb(companyId: string): Database.Database {
   const schema = readFileSync(schemaPath(), 'utf-8')
   db.exec(schema)
   seedCompanyDatabase(db)
+  backfillLedger(db)
 
   openDatabases.set(companyId, db)
   return db

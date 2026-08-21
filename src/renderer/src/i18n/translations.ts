@@ -158,7 +158,13 @@ export const translations: Record<Lang, Record<string, string>> = {
     bills: 'Factures fournisseurs',
     billDate: 'Date de facture',
     open: 'Ouverte',
-    recordBillPayment: 'Enregistrer un paiement fournisseur'
+    recordBillPayment: 'Enregistrer un paiement fournisseur',
+    journal: 'Journal',
+    trialBalance: 'Balance de vérification',
+    memo: 'Mémo',
+    account: 'Compte',
+    debit: 'Débit',
+    credit: 'Crédit'
   },
   en: {
     appName: 'Kontab',
@@ -317,7 +323,13 @@ export const translations: Record<Lang, Record<string, string>> = {
     bills: 'Bills',
     billDate: 'Bill Date',
     open: 'Open',
-    recordBillPayment: 'Record Vendor Payment'
+    recordBillPayment: 'Record Vendor Payment',
+    journal: 'Journal',
+    trialBalance: 'Trial Balance',
+    memo: 'Memo',
+    account: 'Account',
+    debit: 'Debit',
+    credit: 'Credit'
   },
   ht: {
     appName: 'Kontab',
@@ -476,7 +488,13 @@ export const translations: Record<Lang, Record<string, string>> = {
     bills: 'Fakti Founisè',
     billDate: 'Dat Fakti',
     open: 'Ouvè',
-    recordBillPayment: 'Anrejistre Peman Founisè'
+    recordBillPayment: 'Anrejistre Peman Founisè',
+    journal: 'Jounal',
+    trialBalance: 'Balans Verifikasyon',
+    memo: 'Mémo',
+    account: 'Kont',
+    debit: 'Debi',
+    credit: 'Kredi'
   }
 }
 

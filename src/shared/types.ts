@@ -240,6 +240,32 @@ export interface JournalEntryWithLines extends JournalEntry {
   lines: JournalLine[]
 }
 
+// What reports:journal actually returns - each line pre-joined with the
+// account/contact names the Journal viewer needs, so it doesn't have to
+// separately fetch and cross-reference the accounts/contacts lists itself.
+export interface JournalLineRow extends JournalLine {
+  account_name: string
+  account_code: string
+  contact_name: string | null
+}
+
+export interface JournalEntryRow extends JournalEntry {
+  lines: JournalLineRow[]
+}
+
+export interface TrialBalanceRow {
+  account: Account
+  debit: number
+  credit: number
+}
+
+export interface TrialBalance {
+  rows: TrialBalanceRow[]
+  totalDebit: number
+  totalCredit: number
+  asOf: string
+}
+
 // Keys must match the CHECK(role IN (...)) list in schema.sql exactly.
 export type SystemAccountRole =
   | 'accounts_receivable'

@@ -1,7 +1,8 @@
 import { ipcMain } from 'electron'
 import { randomUUID } from 'crypto'
 import { openCompanyDb } from '../db/company'
-import { cashRoleFor, postEntry, resolveAccountId, voidEntriesFor } from '../ledger/postingService'
+import { voidEntriesFor } from '../ledger/postingService'
+import { postBillPaymentEntry } from '../ledger/documentPosting'
 import type { Bill, BillPayment } from '../../shared/types'
 import { deriveBillStatus } from './bills'
 import { round2 } from './invoices'
@@ -27,40 +28,6 @@ function recalcBill(db: ReturnType<typeof openCompanyDb>, billId: string): void 
   db.prepare(
     "UPDATE bills SET amount_paid = ?, status = ?, updated_at = datetime('now') WHERE id = ?"
   ).run(amountPaid, status, billId)
-}
-
-// Dr Accounts Payable / Cr Cash/Bank (by method + currency, see
-// cashRoleFor) - the AP mirror of postPaymentEntry in payments.ts.
-function postBillPaymentEntry(db: ReturnType<typeof openCompanyDb>, paymentId: string): void {
-  const payment = db.prepare('SELECT * FROM bill_payments WHERE id = ?').get(paymentId) as
-    | BillPayment
-    | undefined
-  if (!payment) {
-    voidEntriesFor(db, 'bill_payment', paymentId)
-    return
-  }
-  postEntry(db, {
-    entryDate: payment.date,
-    memo: 'Peman founisè',
-    sourceType: 'bill_payment',
-    sourceId: paymentId,
-    lines: [
-      {
-        accountId: resolveAccountId(db, 'accounts_payable'),
-        currency: payment.currency,
-        exchangeRate: payment.exchange_rate,
-        debit: payment.amount,
-        credit: 0
-      },
-      {
-        accountId: resolveAccountId(db, cashRoleFor(payment.method, payment.currency)),
-        currency: payment.currency,
-        exchangeRate: payment.exchange_rate,
-        debit: 0,
-        credit: payment.amount
-      }
-    ]
-  })
 }
 
 export function registerBillPaymentHandlers(): void {

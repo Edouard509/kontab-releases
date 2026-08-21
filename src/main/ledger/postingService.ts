@@ -1,5 +1,12 @@
 import { randomUUID } from 'crypto'
-import { openCompanyDb } from '../db/company'
+// Type-only: postingService.ts never calls openCompanyDb() itself, only uses
+// its return type to type-annotate the `db` parameter every function here
+// takes. Keeping this a type-only import matters - documentPosting.ts and
+// backfill.ts need the same type, and backfill.ts is called from
+// db/company.ts itself; a real (value) import here would create a runtime
+// import cycle through company.ts -> backfill.ts -> ... -> postingService.ts
+// -> company.ts.
+import type { openCompanyDb } from '../db/company'
 import type { JournalSourceType, PaymentMethod, SystemAccountRole } from '../../shared/types'
 
 /**
@@ -8,12 +15,16 @@ import type { JournalSourceType, PaymentMethod, SystemAccountRole } from '../../
  * the "Kontab keeps simplified books" framing Reports.tsx used to carry -
  * every invoice, bill, and payment now posts a real balanced entry.
  *
- * Deliberately NOT wired into reports.ts/Reports.tsx yet: P&L, Balance
- * Sheet, A/R Aging and the Dashboard still compute straight off
- * invoices/bills/expenses, same as before. Rewiring those onto the ledger
- * (plus a Journal/Trial Balance viewer screen) is real, separate follow-up
- * work, not a side effect of this pass - flagged for whoever picks up the
- * next phase rather than left silently half-done.
+ * Phase 6 wires P&L and Balance Sheet onto this ledger (see
+ * ledger/queries.ts), and adds a Journal + Trial Balance viewer. A/R Aging
+ * stays on the invoices table directly - its due-date bucketing per
+ * contact isn't something a single account balance can express. Since
+ * flipping reports onto the ledger means any company database created
+ * before this phase needs its historical invoices/bills/expenses/payments
+ * posted retroactively (or their numbers would silently disappear from
+ * every report), see ledger/backfill.ts - it runs once per company-db open,
+ * right after seeding, same choke point schema/seed changes already use to
+ * reach existing companies.
  *
  * Posting model is delete-and-repost per source document, not append-only
  * reversal entries: this app already treats source rows this way (e.g.
@@ -42,7 +53,7 @@ export interface PostingInput {
   lines: PostingLine[]
 }
 
-function round2(n: number): number {
+export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100
 }
 

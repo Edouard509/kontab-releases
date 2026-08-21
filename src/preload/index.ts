@@ -94,7 +94,10 @@ const api = {
       invoke('reports:profitAndLoss', companyId, periodStart, periodEnd),
     balanceSheet: (companyId: string, asOf: string) => invoke('reports:balanceSheet', companyId, asOf),
     arAging: (companyId: string) => invoke('reports:arAging', companyId),
-    dashboard: (companyId: string) => invoke('reports:dashboard', companyId)
+    dashboard: (companyId: string) => invoke('reports:dashboard', companyId),
+    journal: (companyId: string, periodStart: string, periodEnd: string) =>
+      invoke('reports:journal', companyId, periodStart, periodEnd),
+    trialBalance: (companyId: string, asOf: string) => invoke('reports:trialBalance', companyId, asOf)
   },
   pdf: {
     exportInvoice: (companyId: string, invoiceId: string) =>

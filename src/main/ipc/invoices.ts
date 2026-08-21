@@ -1,8 +1,9 @@
 import { ipcMain } from 'electron'
 import { randomUUID } from 'crypto'
 import { openCompanyDb } from '../db/company'
-import { postEntry, resolveAccountId, voidEntriesFor, type PostingLine } from '../ledger/postingService'
-import type { Account, Invoice, InvoiceItem, InvoiceWithItems, TaxRate } from '../../shared/types'
+import { round2, voidEntriesFor } from '../ledger/postingService'
+import { postInvoiceEntry } from '../ledger/documentPosting'
+import type { Invoice, InvoiceItem, InvoiceWithItems, TaxRate } from '../../shared/types'
 
 interface InvoiceItemInput {
   description: string
@@ -48,10 +49,6 @@ function computeTotals(
   return { subtotal, taxAmount, total, lineAmounts }
 }
 
-function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
-}
-
 function deriveStatus(total: number, amountPaid: number, dueDate: string | null, explicit?: Invoice['status']): Invoice['status'] {
   if (explicit === 'draft' || explicit === 'void') return explicit
   if (amountPaid >= total && total > 0) return 'paid'
@@ -74,64 +71,6 @@ function nextInvoiceNumber(db: ReturnType<typeof openCompanyDb>): string {
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`
   ).run(String(next + 1))
   return `${prefix}-${String(next).padStart(4, '0')}`
-}
-
-// Dr Accounts Receivable (total) / Cr Income accounts (per line, subtotal
-// portion) / Cr TCA Collected (tax portion). A draft or void invoice posts
-// nothing (and un-posts whatever was there before, e.g. an edit that moved
-// a sent invoice back to draft). Line items without an explicit income
-// account fall back to accounts.subtype 'sales', same fallback reports.ts
-// already used before any of this existed.
-function postInvoiceEntry(db: ReturnType<typeof openCompanyDb>, invoiceId: string): void {
-  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId) as Invoice | undefined
-  if (!invoice) return
-  if (invoice.status === 'draft' || invoice.status === 'void') {
-    voidEntriesFor(db, 'invoice', invoiceId)
-    return
-  }
-
-  const items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id = ?').all(invoiceId) as InvoiceItem[]
-  const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
-  const accountMap = new Map(accounts.map((a) => [a.id, a]))
-  const fallbackIncome = accounts.find((a) => a.subtype === 'sales')
-
-  const incomeTotals = new Map<string, number>()
-  for (const item of items) {
-    const acc = (item.account_id ? accountMap.get(item.account_id) : undefined) ?? fallbackIncome
-    if (!acc) continue
-    incomeTotals.set(acc.id, round2((incomeTotals.get(acc.id) ?? 0) + item.amount))
-  }
-
-  const lines: PostingLine[] = [
-    {
-      accountId: resolveAccountId(db, 'accounts_receivable'),
-      contactId: invoice.contact_id,
-      currency: invoice.currency,
-      exchangeRate: invoice.exchange_rate,
-      debit: invoice.total,
-      credit: 0
-    }
-  ]
-  for (const [accountId, amount] of incomeTotals) {
-    lines.push({ accountId, currency: invoice.currency, exchangeRate: invoice.exchange_rate, debit: 0, credit: amount })
-  }
-  if (invoice.tax_amount) {
-    lines.push({
-      accountId: resolveAccountId(db, 'tca_collected'),
-      currency: invoice.currency,
-      exchangeRate: invoice.exchange_rate,
-      debit: 0,
-      credit: invoice.tax_amount
-    })
-  }
-
-  postEntry(db, {
-    entryDate: invoice.issue_date,
-    memo: `Facture ${invoice.number}`,
-    sourceType: 'invoice',
-    sourceId: invoiceId,
-    lines
-  })
 }
 
 export function refreshOverdueStatuses(db: ReturnType<typeof openCompanyDb>): void {
