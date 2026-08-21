@@ -6,7 +6,7 @@ import { postPaymentEntry } from '../ledger/documentPosting'
 import type { Invoice, Payment } from '../../shared/types'
 import { deriveStatus, round2 } from './invoices'
 
-interface PaymentInput {
+export interface PaymentInput {
   invoice_id: string
   date: string
   amount: number
@@ -30,6 +30,36 @@ function recalcInvoice(db: ReturnType<typeof openCompanyDb>, invoiceId: string):
   ).run(amountPaid, status, invoiceId)
 }
 
+// Extracted so mobilePayments.ts's "mark completed" action can record a
+// payment through the exact same path a manually-entered one takes
+// (insert, recalc the invoice, post to the GL) - one place that creates an
+// invoice payment, not two that could drift apart.
+export function recordInvoicePayment(db: ReturnType<typeof openCompanyDb>, input: PaymentInput): Payment {
+  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(input.invoice_id) as Invoice
+  const id = randomUUID()
+  const tx = db.transaction(() => {
+    db.prepare(
+      `INSERT INTO payments (id, invoice_id, contact_id, date, amount, currency, exchange_rate, method, reference, notes)
+       VALUES (@id, @invoice_id, @contact_id, @date, @amount, @currency, @exchange_rate, @method, @reference, @notes)`
+    ).run({
+      id,
+      invoice_id: input.invoice_id,
+      contact_id: invoice?.contact_id ?? null,
+      date: input.date,
+      amount: input.amount,
+      currency: input.currency,
+      exchange_rate: input.exchange_rate,
+      method: input.method,
+      reference: input.reference ?? null,
+      notes: input.notes ?? null
+    })
+    recalcInvoice(db, input.invoice_id)
+    postPaymentEntry(db, id)
+  })
+  tx()
+  return db.prepare('SELECT * FROM payments WHERE id = ?').get(id) as Payment
+}
+
 export function registerPaymentHandlers(): void {
   ipcMain.handle('payments:listForInvoice', (_e, companyId: string, invoiceId: string) => {
     const db = openCompanyDb(companyId)
@@ -50,29 +80,7 @@ export function registerPaymentHandlers(): void {
 
   ipcMain.handle('payments:create', (_e, companyId: string, input: PaymentInput) => {
     const db = openCompanyDb(companyId)
-    const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(input.invoice_id) as Invoice
-    const id = randomUUID()
-    const tx = db.transaction(() => {
-      db.prepare(
-        `INSERT INTO payments (id, invoice_id, contact_id, date, amount, currency, exchange_rate, method, reference, notes)
-         VALUES (@id, @invoice_id, @contact_id, @date, @amount, @currency, @exchange_rate, @method, @reference, @notes)`
-      ).run({
-        id,
-        invoice_id: input.invoice_id,
-        contact_id: invoice?.contact_id ?? null,
-        date: input.date,
-        amount: input.amount,
-        currency: input.currency,
-        exchange_rate: input.exchange_rate,
-        method: input.method,
-        reference: input.reference ?? null,
-        notes: input.notes ?? null
-      })
-      recalcInvoice(db, input.invoice_id)
-      postPaymentEntry(db, id)
-    })
-    tx()
-    return db.prepare('SELECT * FROM payments WHERE id = ?').get(id) as Payment
+    return recordInvoicePayment(db, input)
   })
 
   ipcMain.handle('payments:delete', (_e, companyId: string, id: string) => {

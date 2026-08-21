@@ -117,6 +117,16 @@ const api = {
     markSubmitted: (companyId: string, id: string) => invoke('dgiTax:markSubmitted', companyId, id),
     exportCsv: (companyId: string, id: string) => invoke('dgiTax:exportCsv', companyId, id)
   },
+  mobilePayments: {
+    list: (companyId: string) => invoke('mobilePayments:list', companyId),
+    get: (companyId: string, id: string) => invoke('mobilePayments:get', companyId, id),
+    initiate: (companyId: string, input: Record<string, unknown>) =>
+      invoke('mobilePayments:initiate', companyId, input),
+    markCompleted: (companyId: string, id: string, providerTransactionId?: string) =>
+      invoke('mobilePayments:markCompleted', companyId, id, providerTransactionId),
+    markFailed: (companyId: string, id: string, status: string) =>
+      invoke('mobilePayments:markFailed', companyId, id, status)
+  },
   employees: {
     list: (companyId: string) => invoke('employees:list', companyId),
     get: (companyId: string, id: string) => invoke('employees:get', companyId, id),

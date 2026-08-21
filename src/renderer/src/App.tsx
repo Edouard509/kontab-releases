@@ -18,6 +18,7 @@ import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import AccountsPage from './pages/Accounts'
 import Banking from './pages/Banking'
+import MobilePayments from './pages/MobilePayments'
 import Employees from './pages/payroll/Employees'
 import EmployeeForm from './pages/payroll/EmployeeForm'
 import PayrollRuns from './pages/payroll/PayrollRuns'
@@ -62,6 +63,7 @@ export default function App(): React.JSX.Element {
         <Route path="/dgi" element={<DgiDashboard />} />
         <Route path="/accounts" element={<AccountsPage />} />
         <Route path="/banking" element={<Banking />} />
+        <Route path="/mobile-payments" element={<MobilePayments />} />
         <Route path="/payroll" element={<Employees />} />
         <Route path="/payroll/employees" element={<Employees />} />
         <Route path="/payroll/employees/new" element={<EmployeeForm />} />

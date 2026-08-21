@@ -99,6 +99,7 @@ export default function MenuBar(): React.JSX.Element {
       label: t('banking'),
       items: [
         { label: t('banking'), onSelect: go('/banking') },
+        { label: t('mobilePayments'), onSelect: go('/mobile-payments') },
         { label: t('chartOfAccounts'), onSelect: go('/accounts') }
       ]
     },

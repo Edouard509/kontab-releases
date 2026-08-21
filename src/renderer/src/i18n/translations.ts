@@ -202,7 +202,20 @@ export const translations: Record<Lang, Record<string, string>> = {
       'Les tranches IRI et les taux OFATMA proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant toute paie réelle.',
     submit: 'Soumettre',
     exportCsv: 'Exporter CSV',
-    declarationHistory: 'Historique des déclarations'
+    declarationHistory: 'Historique des déclarations',
+    mobilePayments: 'Paiements mobiles (MonCash / Natcash)',
+    mobilePaymentsHelp:
+      "Stocké localement dans cette entreprise, pas encore connecté à une passerelle réelle - l'appel API réel doit être branché une fois les identifiants confirmés.",
+    initiate: 'Initier',
+    markCompleted: 'Marquer complété',
+    markFailed: 'Marquer échoué',
+    provider: 'Fournisseur',
+    newMobilePayment: 'Nouveau paiement mobile',
+    pending: 'En attente',
+    completed: 'Complété',
+    failed: 'Échoué',
+    expired: 'Expiré',
+    cancelled: 'Annulé'
   },
   en: {
     appName: 'Kontab',
@@ -405,7 +418,20 @@ export const translations: Record<Lang, Record<string, string>> = {
       'IRI brackets and OFATMA rates come from internal reference tables — verify with DGI before running real payroll.',
     submit: 'Submit',
     exportCsv: 'Export CSV',
-    declarationHistory: 'Declaration History'
+    declarationHistory: 'Declaration History',
+    mobilePayments: 'Mobile Payments (MonCash / Natcash)',
+    mobilePaymentsHelp:
+      "Stored locally in this company file, not yet connected to a live gateway - the real API call needs to be wired in once credentials are confirmed.",
+    initiate: 'Initiate',
+    markCompleted: 'Mark Completed',
+    markFailed: 'Mark Failed',
+    provider: 'Provider',
+    newMobilePayment: 'New Mobile Payment',
+    pending: 'Pending',
+    completed: 'Completed',
+    failed: 'Failed',
+    expired: 'Expired',
+    cancelled: 'Cancelled'
   },
   ht: {
     appName: 'Kontab',
@@ -608,7 +634,20 @@ export const translations: Record<Lang, Record<string, string>> = {
       'Tranch IRI ak to OFATMA yo soti nan tab referans entèn — verifye yo ak DGI anvan ou fè yon peman salè reyèl.',
     submit: 'Soumèt',
     exportCsv: 'Ekspòte CSV',
-    declarationHistory: 'Istorik Deklarasyon'
+    declarationHistory: 'Istorik Deklarasyon',
+    mobilePayments: 'Peman Mobil (MonCash / Natcash)',
+    mobilePaymentsHelp:
+      'Sove lokalman nan antrepriz sa a, poko konekte ak yon pasrèl reyèl - apèl API reyèl la bezwen konekte yon fwa kredansyèl yo konfime.',
+    initiate: 'Kòmanse',
+    markCompleted: 'Make Konplete',
+    markFailed: 'Make Echwe',
+    provider: 'Founisè Sèvis',
+    newMobilePayment: 'Nouvo Peman Mobil',
+    pending: 'Annatant',
+    completed: 'Konplete',
+    failed: 'Echwe',
+    expired: 'Ekspire',
+    cancelled: 'Anile'
   }
 }
 

@@ -133,6 +133,10 @@ export interface CompanySettings {
   company_email?: string
   company_tax_id?: string
   logo_path?: string
+  moncash_client_id?: string
+  moncash_client_secret?: string
+  natcash_client_id?: string
+  natcash_client_secret?: string
   [key: string]: string | undefined
 }
 

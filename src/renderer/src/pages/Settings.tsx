@@ -13,7 +13,11 @@ export default function Settings(): React.JSX.Element {
     base_currency: 'HTG',
     second_currency: 'USD',
     exchange_rate: '132',
-    invoice_prefix: 'FAK'
+    invoice_prefix: 'FAK',
+    moncash_client_id: '',
+    moncash_client_secret: '',
+    natcash_client_id: '',
+    natcash_client_secret: ''
   })
   const [saved, setSaved] = useState(false)
 
@@ -29,7 +33,11 @@ export default function Settings(): React.JSX.Element {
         base_currency: settings.base_currency ?? 'HTG',
         second_currency: settings.second_currency ?? 'USD',
         exchange_rate: settings.exchange_rate ?? '132',
-        invoice_prefix: settings.invoice_prefix ?? 'FAK'
+        invoice_prefix: settings.invoice_prefix ?? 'FAK',
+        moncash_client_id: settings.moncash_client_id ?? '',
+        moncash_client_secret: settings.moncash_client_secret ?? '',
+        natcash_client_id: settings.natcash_client_id ?? '',
+        natcash_client_secret: settings.natcash_client_secret ?? ''
       }))
     }
   }, [settings, activeCompany])
@@ -161,6 +169,49 @@ export default function Settings(): React.JSX.Element {
             value={form.invoice_prefix}
             onChange={(e) => set('invoice_prefix', e.target.value)}
           />
+        </div>
+
+        <h2 className="font-semibold text-ink-800 pt-2">{t('mobilePayments')}</h2>
+        <p className="text-xs text-ink-400 -mt-2">{t('mobilePaymentsHelp')}</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="label">MonCash Client ID</label>
+            <input
+              className="input"
+              value={form.moncash_client_id}
+              onChange={(e) => set('moncash_client_id', e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label className="label">MonCash Client Secret</label>
+            <input
+              className="input"
+              type="password"
+              value={form.moncash_client_secret}
+              onChange={(e) => set('moncash_client_secret', e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label className="label">Natcash Client ID</label>
+            <input
+              className="input"
+              value={form.natcash_client_id}
+              onChange={(e) => set('natcash_client_id', e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label className="label">Natcash Client Secret</label>
+            <input
+              className="input"
+              type="password"
+              value={form.natcash_client_secret}
+              onChange={(e) => set('natcash_client_secret', e.target.value)}
+              autoComplete="off"
+            />
+          </div>
         </div>
 
         <div className="flex items-center gap-3 pt-2">

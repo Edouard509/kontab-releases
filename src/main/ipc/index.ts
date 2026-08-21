@@ -12,6 +12,7 @@ import { registerPdfHandlers } from './pdf'
 import { registerDgiTaxHandlers } from './dgiTax'
 import { registerEmployeeHandlers } from './employees'
 import { registerPayrollHandlers } from './payroll'
+import { registerMobilePaymentHandlers } from './mobilePayments'
 
 export function registerAllIpcHandlers(): void {
   registerCompanyHandlers()
@@ -28,4 +29,5 @@ export function registerAllIpcHandlers(): void {
   registerDgiTaxHandlers()
   registerEmployeeHandlers()
   registerPayrollHandlers()
+  registerMobilePaymentHandlers()
 }
