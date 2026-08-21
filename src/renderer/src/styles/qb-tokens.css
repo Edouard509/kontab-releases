@@ -1,0 +1,312 @@
+/*
+ * Kontab Desktop — QuickBooks Enterprise-style design tokens.
+ *
+ * This file is ADDITIVE. The existing rounded/card classes in styles.css
+ * (.card, .btn-primary, .btn-secondary, .input, .label, .badge) stay in
+ * place and keep serving the screens that haven't been migrated yet.
+ * New screens (Phase 3 onward) should use the .qb-* classes below instead.
+ * Once every screen using the old classes has been rebuilt, the old block
+ * in styles.css gets deleted — not before, so the shipped app never breaks
+ * mid-migration.
+ */
+
+:root {
+  /* ---- Chrome (menu bar / toolbar / status bar) ------------------------ */
+  --qb-menubar-bg: #eceff1;
+  --qb-menubar-fg: #1c1e24;
+  --qb-menubar-border: #b7bec4;
+  --qb-menubar-hover: #dde3e7;
+  --qb-menubar-active-bg: #158554; /* brand-600 */
+  --qb-menubar-active-fg: #ffffff;
+
+  --qb-toolbar-bg: #f7f8f9;
+  --qb-toolbar-border: #cdd2d8;
+
+  --qb-statusbar-bg: #1c1e24; /* ink-950 */
+  --qb-statusbar-fg: #cdd2d8; /* ink-200 */
+
+  /* ---- Panels & structure ------------------------------------------------ */
+  --qb-panel-bg: #ffffff;
+  --qb-panel-border: #b7bec4;
+  --qb-panel-header-bg: #eceff1;
+
+  /* ---- Grid / register (zebra table) ------------------------------------ */
+  --qb-grid-header-bg: #e6e8eb;
+  --qb-grid-header-fg: #3d4451;
+  --qb-grid-border: #d3d7db;
+  --qb-grid-row-even: #ffffff;
+  --qb-grid-row-odd: #f4f6f7;
+  --qb-grid-row-hover: #eaf3ee;
+  --qb-grid-row-selected: #cfe8dc;
+  --qb-grid-row-selected-border: #158554;
+
+  /* ---- Text & financial semantics ---------------------------------------- */
+  --qb-text: #1c1e24;
+  --qb-text-muted: #5c6779;
+  --qb-amount-negative: #b3261e;
+  --qb-amount-positive: #1c1e24; /* accounting convention: black, not green */
+
+  /* ---- Inputs / focus ----------------------------------------------------- */
+  --qb-input-border: #9aa3ab;
+  --qb-input-focus-border: #158554;
+  --qb-input-focus-ring: rgba(21, 133, 84, 0.25);
+
+  /* ---- Density ------------------------------------------------------------ */
+  --qb-row-h: 26px; /* fixed grid row height, like a real register */
+  --qb-radius: 2px;
+}
+
+/* ============================= Menu bar ================================= */
+
+.qb-menubar {
+  display: flex;
+  align-items: stretch;
+  background: var(--qb-menubar-bg);
+  border-bottom: 1px solid var(--qb-menubar-border);
+  font-size: 0.75rem; /* 12px */
+  user-select: none;
+}
+
+.qb-menubar-item {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  height: 28px;
+  color: var(--qb-menubar-fg);
+  cursor: default;
+  border-right: 1px solid transparent;
+}
+
+.qb-menubar-item:hover {
+  background: var(--qb-menubar-hover);
+}
+
+.qb-menubar-item[aria-expanded='true'] {
+  background: var(--qb-menubar-active-bg);
+  color: var(--qb-menubar-active-fg);
+}
+
+/* ============================== Toolbar =================================== */
+
+.qb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--qb-toolbar-bg);
+  border-bottom: 1px solid var(--qb-toolbar-border);
+  padding: 0.25rem 0.5rem;
+  min-height: 34px;
+}
+
+.qb-toolbar-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 26px;
+  padding: 0 0.5rem;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 600;
+  color: var(--qb-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--qb-radius);
+}
+
+.qb-toolbar-btn:hover {
+  background: #ffffff;
+  border-color: var(--qb-toolbar-border);
+}
+
+/* ============================= Status bar ================================= */
+
+.qb-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  padding: 0 0.5rem;
+  background: var(--qb-statusbar-bg);
+  color: var(--qb-statusbar-fg);
+  font-size: 0.6875rem; /* 11px */
+}
+
+/* =============================== Tabs ===================================== */
+
+.qb-tab-strip {
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--qb-panel-border);
+  background: var(--qb-panel-header-bg);
+  padding: 0.25rem 0.25rem 0;
+  gap: 2px;
+}
+
+.qb-tab {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--qb-text-muted);
+  background: #dfe3e6;
+  border: 1px solid var(--qb-panel-border);
+  border-bottom: none;
+  border-radius: var(--qb-radius) var(--qb-radius) 0 0;
+  cursor: default;
+}
+
+.qb-tab.active {
+  color: var(--qb-text);
+  background: var(--qb-panel-bg);
+  position: relative;
+  top: 1px;
+}
+
+/* ============================== Panels ===================================== */
+
+.qb-panel {
+  background: var(--qb-panel-bg);
+  border: 1px solid var(--qb-panel-border);
+  border-radius: var(--qb-radius);
+}
+
+.qb-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.375rem 0.625rem;
+  background: var(--qb-panel-header-bg);
+  border-bottom: 1px solid var(--qb-panel-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--qb-text-muted);
+}
+
+/* ============================ Grid / register =============================== */
+
+.qb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.qb-table th {
+  height: var(--qb-row-h);
+  padding: 0 0.5rem;
+  background: var(--qb-grid-header-bg);
+  color: var(--qb-grid-header-fg);
+  font-weight: 700;
+  text-align: left;
+  border: 1px solid var(--qb-grid-border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.qb-table td {
+  height: var(--qb-row-h);
+  padding: 0 0.5rem;
+  border: 1px solid var(--qb-grid-border);
+  color: var(--qb-text);
+  white-space: nowrap;
+}
+
+.qb-table tbody tr:nth-child(even) td {
+  background: var(--qb-grid-row-odd);
+}
+
+.qb-table tbody tr:nth-child(odd) td {
+  background: var(--qb-grid-row-even);
+}
+
+.qb-table tbody tr:hover td {
+  background: var(--qb-grid-row-hover);
+}
+
+.qb-table tbody tr[aria-selected='true'] td {
+  background: var(--qb-grid-row-selected);
+  border-top: 1px solid var(--qb-grid-row-selected-border);
+  border-bottom: 1px solid var(--qb-grid-row-selected-border);
+}
+
+/* Right-aligned, tabular-figure numeric cells — every money column uses this. */
+.qb-amount {
+  font-family: theme('fontFamily.mono');
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.qb-amount.negative {
+  color: var(--qb-amount-negative);
+}
+
+/* =============================== Inputs ===================================== */
+
+.qb-input {
+  height: 24px;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  color: var(--qb-text);
+  background: #ffffff;
+  border: 1px solid var(--qb-input-border);
+  border-radius: var(--qb-radius);
+}
+
+.qb-input:focus {
+  outline: none;
+  border-color: var(--qb-input-focus-border);
+  box-shadow: 0 0 0 2px var(--qb-input-focus-ring);
+}
+
+/* In-grid inputs are borderless until focused, so an edited register cell
+   still reads as a spreadsheet cell rather than a web form field. */
+.qb-input-cell {
+  height: 100%;
+  width: 100%;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.qb-input-cell:focus {
+  outline: none;
+  border-color: var(--qb-input-focus-border);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--qb-input-focus-ring);
+}
+
+/* =============================== Buttons ===================================== */
+
+.qb-btn,
+.qb-btn-primary,
+.qb-btn-secondary {
+  height: 26px;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--qb-radius);
+  border: 1px solid transparent;
+}
+
+.qb-btn-primary {
+  background: #158554; /* brand-600 */
+  color: #ffffff;
+  border-color: #136a46;
+}
+
+.qb-btn-primary:hover {
+  background: #136a46; /* brand-700 */
+}
+
+.qb-btn-secondary {
+  background: #f7f8f9;
+  color: var(--qb-text);
+  border-color: var(--qb-input-border);
+}
+
+.qb-btn-secondary:hover {
+  background: #eceff1;
+}

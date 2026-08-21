@@ -33,7 +33,30 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif']
+        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        // Tabular/ledger numeric columns need fixed-width digits so amounts align
+        // in a grid the way an accountant expects (QB, Excel, every ledger ever).
+        mono: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'Menlo', 'monospace']
+      },
+      fontSize: {
+        // Dense-UI type scale. QuickBooks Desktop runs body text at ~11-12px;
+        // web-app defaults (14-16px) are the single biggest reason cloned UIs
+        // read as "spacious web app" instead of "dense desktop tool."
+        '2xs': ['0.6875rem', { lineHeight: '0.9375rem' }], // 11px - grid cells, status bar
+        xs: ['0.75rem', { lineHeight: '1rem' }] // 12px - labels, menu bar
+      },
+      borderRadius: {
+        // Global guardrail, not just a default: this remaps rounded-* utilities
+        // app-wide so a component that still says `rounded-lg` out of habit
+        // renders sharp instead of silently reintroducing the soft-card look.
+        none: '0px',
+        sm: '2px',
+        DEFAULT: '2px',
+        md: '2px',
+        lg: '2px',
+        xl: '3px',
+        '2xl': '3px',
+        full: '9999px' // reserved for status dots / pill badges only
       }
     }
   },
