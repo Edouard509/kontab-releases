@@ -8,6 +8,7 @@ import StatusBar from './chrome/StatusBar'
 const navItems = [
   { to: '/', key: 'dashboard', icon: '📊' },
   { to: '/invoices', key: 'invoices', icon: '🧾' },
+  { to: '/bills', key: 'bills', icon: '📑' },
   { to: '/contacts', key: 'contacts', icon: '👥' },
   { to: '/expenses', key: 'expenses', icon: '💸' },
   { to: '/dgi', key: 'dgiTax', icon: '🏛️' },

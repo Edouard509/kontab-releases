@@ -24,6 +24,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     newInvoice: 'Nouvelle facture',
     newContact: 'Nouveau contact',
     newExpense: 'Nouvelle dépense',
+    newBill: 'Nouvelle facture fournisseur',
     name: 'Nom',
     email: 'Courriel',
     phone: 'Téléphone',
@@ -153,7 +154,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     submitted: 'Soumise',
     monthlyDeclaration: 'Déclaration mensuelle',
     placeholderFiguresWarning:
-      'Les taux affichés proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant de produire une déclaration officielle.'
+      'Les taux affichés proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant de produire une déclaration officielle.',
+    bills: 'Factures fournisseurs',
+    billDate: 'Date de facture',
+    open: 'Ouverte',
+    recordBillPayment: 'Enregistrer un paiement fournisseur'
   },
   en: {
     appName: 'Kontab',
@@ -178,6 +183,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     newInvoice: 'New Invoice',
     newContact: 'New Contact',
     newExpense: 'New Expense',
+    newBill: 'New Bill',
     name: 'Name',
     email: 'Email',
     phone: 'Phone',
@@ -307,7 +313,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     submitted: 'Submitted',
     monthlyDeclaration: 'Monthly Declaration',
     placeholderFiguresWarning:
-      'Rates shown come from internal reference tables — verify with DGI before filing an official declaration.'
+      'Rates shown come from internal reference tables — verify with DGI before filing an official declaration.',
+    bills: 'Bills',
+    billDate: 'Bill Date',
+    open: 'Open',
+    recordBillPayment: 'Record Vendor Payment'
   },
   ht: {
     appName: 'Kontab',
@@ -332,6 +342,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     newInvoice: 'Nouvo Fakti',
     newContact: 'Nouvo Kontak',
     newExpense: 'Nouvo Depans',
+    newBill: 'Nouvo Fakti Founisè',
     name: 'Non',
     email: 'Imèl',
     phone: 'Telefòn',
@@ -461,7 +472,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     submitted: 'Soumèt',
     monthlyDeclaration: 'Deklarasyon Mensyèl',
     placeholderFiguresWarning:
-      'To yo montre yo soti nan tab referans entèn — verifye yo ak DGI anvan ou soumèt yon deklarasyon ofisyèl.'
+      'To yo montre yo soti nan tab referans entèn — verifye yo ak DGI anvan ou soumèt yon deklarasyon ofisyèl.',
+    bills: 'Fakti Founisè',
+    billDate: 'Dat Fakti',
+    open: 'Ouvè',
+    recordBillPayment: 'Anrejistre Peman Founisè'
   }
 }
 

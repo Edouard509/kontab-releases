@@ -62,6 +62,24 @@ const api = {
       invoke('payments:create', companyId, input),
     delete: (companyId: string, id: string) => invoke('payments:delete', companyId, id)
   },
+  bills: {
+    list: (companyId: string) => invoke('bills:list', companyId),
+    get: (companyId: string, id: string) => invoke('bills:get', companyId, id),
+    create: (companyId: string, input: Record<string, unknown>) =>
+      invoke('bills:create', companyId, input),
+    update: (companyId: string, id: string, input: Record<string, unknown>) =>
+      invoke('bills:update', companyId, id, input),
+    delete: (companyId: string, id: string) => invoke('bills:delete', companyId, id),
+    setStatus: (companyId: string, id: string, status: string) =>
+      invoke('bills:setStatus', companyId, id, status)
+  },
+  billPayments: {
+    listForBill: (companyId: string, billId: string) =>
+      invoke('billPayments:listForBill', companyId, billId),
+    create: (companyId: string, input: Record<string, unknown>) =>
+      invoke('billPayments:create', companyId, input),
+    delete: (companyId: string, id: string) => invoke('billPayments:delete', companyId, id)
+  },
   expenses: {
     list: (companyId: string) => invoke('expenses:list', companyId),
     get: (companyId: string, id: string) => invoke('expenses:get', companyId, id),

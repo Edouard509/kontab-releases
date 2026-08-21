@@ -9,6 +9,9 @@ import ContactForm from './pages/ContactForm'
 import Invoices from './pages/Invoices'
 import InvoiceForm from './pages/InvoiceForm'
 import InvoiceView from './pages/InvoiceView'
+import Bills from './pages/Bills'
+import BillForm from './pages/BillForm'
+import BillView from './pages/BillView'
 import Expenses from './pages/Expenses'
 import ExpenseForm from './pages/ExpenseForm'
 import Reports from './pages/Reports'
@@ -42,6 +45,10 @@ export default function App(): React.JSX.Element {
         <Route path="/invoices/new" element={<InvoiceForm />} />
         <Route path="/invoices/:id/edit" element={<InvoiceForm />} />
         <Route path="/invoices/:id" element={<InvoiceView />} />
+        <Route path="/bills" element={<Bills />} />
+        <Route path="/bills/new" element={<BillForm />} />
+        <Route path="/bills/:id/edit" element={<BillForm />} />
+        <Route path="/bills/:id" element={<BillView />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/expenses/new" element={<ExpenseForm />} />
         <Route path="/expenses/:id/edit" element={<ExpenseForm />} />

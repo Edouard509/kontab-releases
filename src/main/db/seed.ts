@@ -188,6 +188,8 @@ export function seedCompanyDatabase(db: Database.Database): void {
     language: 'ht',
     invoice_prefix: 'FAK',
     next_invoice_number: '1',
+    bill_prefix: 'FRN',
+    next_bill_number: '1',
     fiscal_year_start_month: '1',
     tax_enabled: '1'
   }

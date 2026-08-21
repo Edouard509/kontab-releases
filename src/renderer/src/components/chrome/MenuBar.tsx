@@ -55,6 +55,7 @@ export default function MenuBar(): React.JSX.Element {
       label: t('file'),
       items: [
         { label: t('newInvoice'), onSelect: go('/invoices/new') },
+        { label: t('newBill'), onSelect: go('/bills/new') },
         { label: t('newExpense'), onSelect: go('/expenses/new') },
         { label: t('switchCompany'), onSelect: () => { clearActiveCompany(); setOpenKey(null) } }
       ]
@@ -77,6 +78,8 @@ export default function MenuBar(): React.JSX.Element {
       key: 'vendors',
       label: t('vendors'),
       items: [
+        { label: t('bills'), onSelect: go('/bills') },
+        { label: t('newBill'), onSelect: go('/bills/new') },
         { label: t('expenses'), onSelect: go('/expenses') },
         { label: t('vendors'), onSelect: go('/contacts') }
       ]

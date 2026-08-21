@@ -300,6 +300,7 @@ export interface Bill {
 export interface BillWithItems extends Bill {
   items: BillItem[]
   vendor?: Contact
+  payments?: BillPayment[]
 }
 
 export interface BillPayment {
