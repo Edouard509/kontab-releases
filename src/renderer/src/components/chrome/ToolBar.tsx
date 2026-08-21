@@ -30,6 +30,16 @@ export default function ToolBar(): React.JSX.Element {
       <button type="button" className="qb-toolbar-btn" onClick={() => navigate('/dgi')}>
         🏛️ {t('dgiTax')}
       </button>
+
+      <button
+        type="button"
+        className="qb-toolbar-btn qb-chat-btn ml-auto"
+        onClick={() => navigate('/settings')}
+        aria-label="Chat"
+        title="Chat"
+      >
+        <span aria-hidden="true" className="text-base leading-none">💬</span>
+      </button>
     </div>
   )
 }
