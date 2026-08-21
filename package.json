@@ -1,6 +1,6 @@
 {
   "name": "kontab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kontab - Logisyèl kontabilite ak fakti pou ti antrepriz an Ayiti",
   "main": "./out/main/index.js",
   "author": "Kontab",
