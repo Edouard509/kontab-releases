@@ -137,7 +137,23 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ jours',
     contact: 'Contact',
     warningNotDoubleEntry:
-      'Kontab tient une comptabilité simplifiée (trésorerie et créances/dettes). Pour une comptabilité complète en partie double, consultez un comptable agréé.'
+      'Kontab tient une comptabilité simplifiée (trésorerie et créances/dettes). Pour une comptabilité complète en partie double, consultez un comptable agréé.',
+    file: 'Fichier',
+    employees: 'Employés',
+    banking: 'Banque',
+    dgiTax: 'Taxe DGI',
+    dgiDeclaration: 'Déclaration DGI',
+    tcaApplies: 'TCA s\'applique à cette ligne',
+    period: 'Période',
+    totalSales: 'Ventes totales',
+    tcaCollected: 'TCA collectée',
+    tcaDeductible: 'TCA déductible',
+    tcaDue: 'TCA à payer',
+    finalized: 'Finalisée',
+    submitted: 'Soumise',
+    monthlyDeclaration: 'Déclaration mensuelle',
+    placeholderFiguresWarning:
+      'Les taux affichés proviennent de tables de référence internes ; vérifiez-les auprès de la DGI avant de produire une déclaration officielle.'
   },
   en: {
     appName: 'Kontab',
@@ -275,7 +291,23 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ days',
     contact: 'Contact',
     warningNotDoubleEntry:
-      'Kontab keeps simplified books (cash position and receivables/payables). For full double-entry accounting, consult a licensed accountant.'
+      'Kontab keeps simplified books (cash position and receivables/payables). For full double-entry accounting, consult a licensed accountant.',
+    file: 'File',
+    employees: 'Employees',
+    banking: 'Banking',
+    dgiTax: 'DGI Tax',
+    dgiDeclaration: 'DGI Declaration',
+    tcaApplies: 'TCA applies to this line',
+    period: 'Period',
+    totalSales: 'Total Sales',
+    tcaCollected: 'TCA Collected',
+    tcaDeductible: 'TCA Deductible',
+    tcaDue: 'TCA Due',
+    finalized: 'Finalized',
+    submitted: 'Submitted',
+    monthlyDeclaration: 'Monthly Declaration',
+    placeholderFiguresWarning:
+      'Rates shown come from internal reference tables — verify with DGI before filing an official declaration.'
   },
   ht: {
     appName: 'Kontab',
@@ -413,7 +445,23 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ jou',
     contact: 'Kontak',
     warningNotDoubleEntry:
-      'Kontab kenbe yon kontabilite senplifye (pozisyon kach ak sa yo dwe/sa yo dwe w). Pou yon kontabilite konplè an pati doub, konsilte yon kontab agreye.'
+      'Kontab kenbe yon kontabilite senplifye (pozisyon kach ak sa yo dwe/sa yo dwe w). Pou yon kontabilite konplè an pati doub, konsilte yon kontab agreye.',
+    file: 'Fichye',
+    employees: 'Anplwaye',
+    banking: 'Bankè',
+    dgiTax: 'Taks DGI',
+    dgiDeclaration: 'Deklarasyon DGI',
+    tcaApplies: 'TCA aplike sou liy sa a',
+    period: 'Peryòd',
+    totalSales: 'Total Vant',
+    tcaCollected: 'TCA Kolekte',
+    tcaDeductible: 'TCA Dediktib',
+    tcaDue: 'TCA pou Peye',
+    finalized: 'Finalize',
+    submitted: 'Soumèt',
+    monthlyDeclaration: 'Deklarasyon Mensyèl',
+    placeholderFiguresWarning:
+      'To yo montre yo soti nan tab referans entèn — verifye yo ak DGI anvan ou soumèt yon deklarasyon ofisyèl.'
   }
 }
 

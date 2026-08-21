@@ -436,3 +436,17 @@ export interface PayrollLine {
 export interface PayrollRunWithLines extends PayrollRun {
   lines: (PayrollLine & { employee?: Employee })[]
 }
+
+// Computed live by dgiTax:monthlySummary (src/main/ipc/dgiTax.ts) - not a
+// row shape, doesn't persist to dgi_declarations. See that handler's
+// comment for why.
+export interface DgiMonthlySummary {
+  periodYear: number
+  periodMonth: number
+  periodStart: string
+  periodEnd: string
+  totalSalesHtg: number
+  tcaCollectedHtg: number
+  tcaDeductibleHtg: number
+  tcaDueHtg: number
+}

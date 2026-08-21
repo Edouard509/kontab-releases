@@ -81,6 +81,10 @@ const api = {
   pdf: {
     exportInvoice: (companyId: string, invoiceId: string) =>
       invoke('pdf:exportInvoice', companyId, invoiceId)
+  },
+  dgiTax: {
+    monthlySummary: (companyId: string, periodYear: number, periodMonth: number) =>
+      invoke('dgiTax:monthlySummary', companyId, periodYear, periodMonth)
   }
 }
 

@@ -14,6 +14,7 @@ import ExpenseForm from './pages/ExpenseForm'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import AccountsPage from './pages/Accounts'
+import DgiDashboard from './pages/dgi/DgiDashboard'
 
 export default function App(): React.JSX.Element {
   const { activeCompany, loading } = useApp()
@@ -45,6 +46,7 @@ export default function App(): React.JSX.Element {
         <Route path="/expenses/new" element={<ExpenseForm />} />
         <Route path="/expenses/:id/edit" element={<ExpenseForm />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/dgi" element={<DgiDashboard />} />
         <Route path="/accounts" element={<AccountsPage />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

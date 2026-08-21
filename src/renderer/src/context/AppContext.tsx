@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { CompanySettings, CompanyMeta } from '../../../shared/types'
 import { t as translate, Lang } from '../i18n/translations'
+import { useExchangeRateStore } from '../store/exchangeRate'
 
 interface AppContextValue {
   companies: CompanyMeta[]
@@ -39,6 +40,8 @@ export function AppProvider({ children }: { children: React.ReactNode }): React.
     const s = (await window.api.settings.get(activeCompanyId)) as CompanySettings
     setSettings(s)
     if (s.language) setLangState(s.language as Lang)
+    const rate = Number(s.exchange_rate)
+    if (rate > 0) useExchangeRateStore.getState().setRate(rate)
   }, [activeCompanyId])
 
   const selectCompany = useCallback(async (id: string) => {

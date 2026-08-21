@@ -7,6 +7,7 @@ import { registerPaymentHandlers } from './payments'
 import { registerExpenseHandlers } from './expenses'
 import { registerReportHandlers } from './reports'
 import { registerPdfHandlers } from './pdf'
+import { registerDgiTaxHandlers } from './dgiTax'
 
 export function registerAllIpcHandlers(): void {
   registerCompanyHandlers()
@@ -18,4 +19,5 @@ export function registerAllIpcHandlers(): void {
   registerExpenseHandlers()
   registerReportHandlers()
   registerPdfHandlers()
+  registerDgiTaxHandlers()
 }
