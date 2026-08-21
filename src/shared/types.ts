@@ -173,3 +173,266 @@ export interface DashboardSummary {
   cashPosition: number
   recentInvoices: Invoice[]
 }
+
+// ============================================================================
+// Phase 2: General Ledger, multi-currency, vendor bills, mobile payments,
+// DGI tax, payroll. See src/main/db/schema.sql for the source of truth.
+// ============================================================================
+
+export interface Currency {
+  code: string
+  name: string
+  symbol: string
+  is_base: number
+  decimals: number
+}
+
+export type ExchangeRateSource = 'manual' | 'brh' | 'api'
+
+export interface ExchangeRate {
+  id: string
+  rate_date: string
+  from_currency: string
+  to_currency: string
+  rate: number
+  source: ExchangeRateSource
+  created_at: string
+}
+
+export type JournalSourceType =
+  | 'invoice'
+  | 'payment'
+  | 'bill'
+  | 'bill_payment'
+  | 'expense'
+  | 'payroll_run'
+  | 'fx_revaluation'
+  | 'mobile_payment'
+  | 'manual'
+  | 'opening_balance'
+
+export interface JournalEntry {
+  id: string
+  entry_date: string
+  memo: string | null
+  source_type: JournalSourceType
+  source_id: string | null
+  is_reversal_of: string | null
+  posted_at: string
+}
+
+export interface JournalLine {
+  id: string
+  entry_id: string
+  account_id: string
+  contact_id: string | null
+  currency: string
+  exchange_rate: number
+  debit: number
+  credit: number
+  debit_base: number
+  credit_base: number
+  memo: string | null
+  line_order: number
+}
+
+export interface JournalEntryWithLines extends JournalEntry {
+  lines: JournalLine[]
+}
+
+// Keys must match the CHECK(role IN (...)) list in schema.sql exactly.
+export type SystemAccountRole =
+  | 'accounts_receivable'
+  | 'accounts_payable'
+  | 'cash'
+  | 'bank_htg'
+  | 'bank_usd'
+  | 'tca_collected'
+  | 'ona_employee_payable'
+  | 'ona_employer_expense'
+  | 'ofatma_payable'
+  | 'ofatma_employer_expense'
+  | 'iri_withholding_payable'
+  | 'acompte_payable'
+  | 'moncash_clearing'
+  | 'natcash_clearing'
+  | 'fx_gain'
+  | 'fx_loss'
+  | 'retained_earnings'
+
+export interface SystemAccountLink {
+  role: SystemAccountRole
+  account_id: string
+}
+
+export type BillStatus = 'draft' | 'open' | 'partial' | 'paid' | 'overdue' | 'void'
+
+export interface BillItem {
+  id: string
+  bill_id: string
+  description: string
+  quantity: number
+  unit_price: number
+  account_id: string | null
+  tax_rate_id: string | null
+  amount: number
+  sort_order: number
+}
+
+export interface Bill {
+  id: string
+  number: string
+  vendor_id: string
+  bill_date: string
+  due_date: string | null
+  currency: string
+  exchange_rate: number
+  subtotal: number
+  tax_amount: number
+  total: number
+  amount_paid: number
+  status: BillStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface BillWithItems extends Bill {
+  items: BillItem[]
+  vendor?: Contact
+}
+
+export interface BillPayment {
+  id: string
+  bill_id: string
+  date: string
+  amount: number
+  currency: string
+  exchange_rate: number
+  method: PaymentMethod
+  reference: string | null
+  created_at: string
+}
+
+export type MobilePaymentProvider = 'moncash' | 'natcash'
+export type MobilePaymentStatus = 'pending' | 'completed' | 'failed' | 'expired' | 'cancelled'
+
+export interface MobilePaymentTransaction {
+  id: string
+  provider: MobilePaymentProvider
+  invoice_id: string | null
+  provider_transaction_id: string | null
+  order_id: string
+  phone_number: string | null
+  amount: number
+  currency: string
+  status: MobilePaymentStatus
+  qr_payload: string | null
+  raw_response: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+export interface MobilePaymentWebhookEvent {
+  id: string
+  provider: MobilePaymentProvider
+  transaction_id: string | null
+  signature_valid: number
+  payload: string
+  processed_at: string | null
+  received_at: string
+}
+
+export type DgiDeclarationStatus = 'draft' | 'finalized' | 'submitted'
+
+export interface DgiDeclaration {
+  id: string
+  period_year: number
+  period_month: number
+  status: DgiDeclarationStatus
+  total_sales_htg: number
+  tca_collected_htg: number
+  tca_deductible_htg: number
+  tca_due_htg: number
+  generated_at: string | null
+  submitted_at: string | null
+  export_path: string | null
+  created_at: string
+}
+
+export type WithholdingKind = 'acompte_provisionnel' | 'retenue_source'
+
+export interface WithholdingEntry {
+  id: string
+  kind: WithholdingKind
+  contact_id: string
+  source_type: 'invoice' | 'bill'
+  source_id: string
+  period_year: number
+  period_month: number
+  base_amount_htg: number
+  rate: number
+  withheld_amount_htg: number
+  created_at: string
+}
+
+export type OfatmaRiskCategory = 'low' | 'medium' | 'high'
+export type PayFrequency = 'monthly' | 'biweekly' | 'weekly'
+
+export interface Employee {
+  id: string
+  first_name: string
+  last_name: string
+  nif: string | null
+  cin: string | null
+  hire_date: string | null
+  termination_date: string | null
+  base_salary_htg: number
+  pay_frequency: PayFrequency
+  ofatma_risk_category: OfatmaRiskCategory
+  is_archived: number
+  created_at: string
+}
+
+export interface IriTaxBracket {
+  id: string
+  effective_date: string
+  bracket_order: number
+  annual_min_htg: number
+  annual_max_htg: number | null
+  rate: number
+}
+
+export interface OfatmaRiskRate {
+  risk_category: OfatmaRiskCategory
+  rate: number
+  effective_date: string
+}
+
+export type PayrollRunStatus = 'draft' | 'finalized' | 'paid'
+
+export interface PayrollRun {
+  id: string
+  pay_date: string
+  period_start: string
+  period_end: string
+  status: PayrollRunStatus
+  created_at: string
+}
+
+export interface PayrollLine {
+  id: string
+  run_id: string
+  employee_id: string
+  gross_salary_htg: number
+  iri_withheld_htg: number
+  ona_employee_htg: number
+  ona_employer_htg: number
+  ofatma_employer_htg: number
+  other_deductions_htg: number
+  net_pay_htg: number
+}
+
+export interface PayrollRunWithLines extends PayrollRun {
+  lines: (PayrollLine & { employee?: Employee })[]
+}
