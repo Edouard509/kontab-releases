@@ -1,0 +1,47 @@
+appId: app.kontab.desktop
+productName: Kontab
+artifactName: ${productName}-${os}-${arch}.${ext}
+publish:
+  provider: github
+directories:
+  buildResources: build
+files:
+  - out/**/*
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+asarUnpack:
+  - resources/**
+extraResources:
+  - from: src/main/db/schema.sql
+    to: schema.sql
+win:
+  executableName: Kontab
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+nsis:
+  artifactName: ${productName}-Setup-${os}-${arch}.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  target:
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  icon: build/icon.png
+  category: public.app-category.finance
+  identity: null
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  icon: build/icon.png
+  category: Office
+  maintainer: Kontab
+npmRebuild: true
