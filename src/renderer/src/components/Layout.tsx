@@ -13,6 +13,7 @@ const navItems = [
   { to: '/expenses', key: 'expenses', icon: '💸' },
   { to: '/dgi', key: 'dgiTax', icon: '🏛️' },
   { to: '/reports', key: 'reports', icon: '📈' },
+  { to: '/banking', key: 'banking', icon: '🏦' },
   { to: '/accounts', key: 'accounts', icon: '📚' },
   { to: '/settings', key: 'settings', icon: '⚙️' }
 ]

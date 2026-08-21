@@ -265,4 +265,44 @@ export function registerReportHandlers(): void {
     const totalCredit = round2(rows.reduce((s, r) => s + r.credit, 0))
     return { rows, totalDebit, totalCredit, asOf }
   })
+
+  // Banking register: every journal line ever posted to one account, in
+  // date order, with a running balance - the classic checkbook-register
+  // view, built directly on the same ledger the Journal tab reads.
+  ipcMain.handle('reports:accountRegister', (_e, companyId: string, accountId: string) => {
+    const db = openCompanyDb(companyId)
+    const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) as Account | undefined
+    if (!account) return undefined
+
+    const lines = db
+      .prepare(
+        `SELECT jl.*, je.entry_date as entry_date, je.memo as entry_memo, je.source_type as source_type,
+                c.name as contact_name
+         FROM journal_lines jl
+         JOIN journal_entries je ON je.id = jl.entry_id
+         LEFT JOIN contacts c ON c.id = jl.contact_id
+         WHERE jl.account_id = ?
+         ORDER BY je.entry_date, je.posted_at, jl.line_order`
+      )
+      .all(accountId) as {
+      entry_date: string
+      entry_memo: string | null
+      source_type: string
+      contact_name: string | null
+      debit_base: number
+      credit_base: number
+      currency: string
+      debit: number
+      credit: number
+    }[]
+
+    const debitNormal = account.type === 'asset' || account.type === 'expense'
+    let running = 0
+    const rows = lines.map((l) => {
+      running = round2(running + (debitNormal ? l.debit_base - l.credit_base : l.credit_base - l.debit_base))
+      return { ...l, runningBalance: running }
+    })
+
+    return { account, rows, balance: running }
+  })
 }

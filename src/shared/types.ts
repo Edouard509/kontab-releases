@@ -266,6 +266,25 @@ export interface TrialBalance {
   asOf: string
 }
 
+export interface AccountRegisterRow {
+  entry_date: string
+  entry_memo: string | null
+  source_type: string
+  contact_name: string | null
+  currency: string
+  debit: number
+  credit: number
+  debit_base: number
+  credit_base: number
+  runningBalance: number
+}
+
+export interface AccountRegister {
+  account: Account
+  rows: AccountRegisterRow[]
+  balance: number
+}
+
 // Keys must match the CHECK(role IN (...)) list in schema.sql exactly.
 export type SystemAccountRole =
   | 'accounts_receivable'

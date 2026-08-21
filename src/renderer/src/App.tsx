@@ -17,6 +17,12 @@ import ExpenseForm from './pages/ExpenseForm'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import AccountsPage from './pages/Accounts'
+import Banking from './pages/Banking'
+import Employees from './pages/payroll/Employees'
+import EmployeeForm from './pages/payroll/EmployeeForm'
+import PayrollRuns from './pages/payroll/PayrollRuns'
+import PayrollRunForm from './pages/payroll/PayrollRunForm'
+import PayrollRunView from './pages/payroll/PayrollRunView'
 import DgiDashboard from './pages/dgi/DgiDashboard'
 
 export default function App(): React.JSX.Element {
@@ -55,6 +61,14 @@ export default function App(): React.JSX.Element {
         <Route path="/reports" element={<Reports />} />
         <Route path="/dgi" element={<DgiDashboard />} />
         <Route path="/accounts" element={<AccountsPage />} />
+        <Route path="/banking" element={<Banking />} />
+        <Route path="/payroll" element={<Employees />} />
+        <Route path="/payroll/employees" element={<Employees />} />
+        <Route path="/payroll/employees/new" element={<EmployeeForm />} />
+        <Route path="/payroll/employees/:id/edit" element={<EmployeeForm />} />
+        <Route path="/payroll/runs" element={<PayrollRuns />} />
+        <Route path="/payroll/runs/new" element={<PayrollRunForm />} />
+        <Route path="/payroll/runs/:id" element={<PayrollRunView />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

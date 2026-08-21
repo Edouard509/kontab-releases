@@ -87,12 +87,20 @@ export default function MenuBar(): React.JSX.Element {
     {
       key: 'employees',
       label: t('employees'),
-      items: [{ label: t('employees'), onSelect: go('/payroll'), disabled: true }]
+      items: [
+        { label: t('employees'), onSelect: go('/payroll/employees') },
+        { label: t('newEmployee'), onSelect: go('/payroll/employees/new') },
+        { label: t('payrollRuns'), onSelect: go('/payroll/runs') },
+        { label: t('newPayrollRun'), onSelect: go('/payroll/runs/new') }
+      ]
     },
     {
       key: 'banking',
       label: t('banking'),
-      items: [{ label: t('accounts'), onSelect: go('/accounts') }]
+      items: [
+        { label: t('banking'), onSelect: go('/banking') },
+        { label: t('chartOfAccounts'), onSelect: go('/accounts') }
+      ]
     },
     {
       key: 'reports',

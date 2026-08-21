@@ -16,7 +16,8 @@ import {
   postBillPaymentEntry,
   postExpenseEntry,
   postInvoiceEntry,
-  postPaymentEntry
+  postPaymentEntry,
+  postPayrollRunEntry
 } from './documentPosting'
 
 function backfillOne(label: string, id: string, post: () => void): void {
@@ -72,4 +73,13 @@ export function backfillLedger(db: ReturnType<typeof openCompanyDb>): void {
     )
     .all() as { id: string }[]
   for (const row of missingExpenses) backfillOne('expense', row.id, () => postExpenseEntry(db, row.id))
+
+  const missingPayrollRuns = db
+    .prepare(
+      `SELECT r.id FROM payroll_runs r
+       LEFT JOIN journal_entries je ON je.source_type = 'payroll_run' AND je.source_id = r.id
+       WHERE je.id IS NULL AND r.status = 'paid'`
+    )
+    .all() as { id: string }[]
+  for (const row of missingPayrollRuns) backfillOne('payroll_run', row.id, () => postPayrollRunEntry(db, row.id))
 }

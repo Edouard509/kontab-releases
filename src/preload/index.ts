@@ -97,7 +97,9 @@ const api = {
     dashboard: (companyId: string) => invoke('reports:dashboard', companyId),
     journal: (companyId: string, periodStart: string, periodEnd: string) =>
       invoke('reports:journal', companyId, periodStart, periodEnd),
-    trialBalance: (companyId: string, asOf: string) => invoke('reports:trialBalance', companyId, asOf)
+    trialBalance: (companyId: string, asOf: string) => invoke('reports:trialBalance', companyId, asOf),
+    accountRegister: (companyId: string, accountId: string) =>
+      invoke('reports:accountRegister', companyId, accountId)
   },
   pdf: {
     exportInvoice: (companyId: string, invoiceId: string) =>
@@ -106,6 +108,25 @@ const api = {
   dgiTax: {
     monthlySummary: (companyId: string, periodYear: number, periodMonth: number) =>
       invoke('dgiTax:monthlySummary', companyId, periodYear, periodMonth)
+  },
+  employees: {
+    list: (companyId: string) => invoke('employees:list', companyId),
+    get: (companyId: string, id: string) => invoke('employees:get', companyId, id),
+    create: (companyId: string, input: Record<string, unknown>) =>
+      invoke('employees:create', companyId, input),
+    update: (companyId: string, id: string, input: Record<string, unknown>) =>
+      invoke('employees:update', companyId, id, input),
+    archive: (companyId: string, id: string) => invoke('employees:archive', companyId, id)
+  },
+  payroll: {
+    list: (companyId: string) => invoke('payroll:runs:list', companyId),
+    get: (companyId: string, id: string) => invoke('payroll:runs:get', companyId, id),
+    create: (companyId: string, input: Record<string, unknown>) =>
+      invoke('payroll:runs:create', companyId, input),
+    finalize: (companyId: string, id: string) => invoke('payroll:runs:finalize', companyId, id),
+    markPaid: (companyId: string, id: string, cashRole?: string) =>
+      invoke('payroll:runs:markPaid', companyId, id, cashRole),
+    delete: (companyId: string, id: string) => invoke('payroll:runs:delete', companyId, id)
   }
 }
 

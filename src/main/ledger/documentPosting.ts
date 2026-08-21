@@ -1,12 +1,24 @@
-// The five document -> journal-entry mappings, shared between the ipc
-// handlers (posting on create/update/setStatus/delete) and backfill.ts
-// (posting retroactively for a company database that predates Phase 5/6).
-// Living here rather than inside ipc/invoices.ts etc. is what lets
-// backfill.ts reuse the exact same logic without db/company.ts (which
-// backfill.ts is called from) ever importing an ipc/*.ts file.
+// The document -> journal-entry mappings, shared between the ipc handlers
+// (posting on create/update/setStatus/delete) and backfill.ts (posting
+// retroactively for a company database that predates Phase 5/6/7). Living
+// here rather than inside ipc/invoices.ts etc. is what lets backfill.ts
+// reuse the exact same logic without db/company.ts (which backfill.ts is
+// called from) ever importing an ipc/*.ts file.
 import type { openCompanyDb } from '../db/company'
 import { cashRoleFor, postEntry, resolveAccountId, round2, voidEntriesFor, type PostingLine } from './postingService'
-import type { Account, Bill, BillItem, BillPayment, Expense, Invoice, InvoiceItem, Payment } from '../../shared/types'
+import type {
+  Account,
+  Bill,
+  BillItem,
+  BillPayment,
+  Expense,
+  Invoice,
+  InvoiceItem,
+  Payment,
+  PayrollLine,
+  PayrollRun,
+  SystemAccountRole
+} from '../../shared/types'
 
 // Dr Accounts Receivable (total) / Cr Income accounts (per line, subtotal
 // portion) / Cr TCA Collected (tax portion). A draft or void invoice posts
@@ -242,5 +254,131 @@ export function postExpenseEntry(db: ReturnType<typeof openCompanyDb>, expenseId
     sourceType: 'expense',
     sourceId: expenseId,
     lines
+  })
+}
+
+// Dr Payroll Expense (gross, accounts.subtype 'payroll') + Dr ONA Employer
+// Expense + Dr OFATMA Employer Expense / Cr ONA Payable (employee AND
+// employer portions together - both get remitted to ONA in the same
+// payment, so one payable account is correct even though its role name
+// says "employee") + Cr OFATMA Payable + Cr IRI Withholding Payable + Cr
+// Cash/Bank (net pay). Only posts once a run is marked 'paid' - 'draft'/
+// 'finalized' are calculation states before any cash has actually moved,
+// and this schema has no "wages payable" liability account to accrue into
+// in between, so there's nothing sane to post until payment happens.
+export function postPayrollRunEntry(
+  db: ReturnType<typeof openCompanyDb>,
+  runId: string,
+  cashRole: SystemAccountRole = 'bank_htg'
+): void {
+  const run = db.prepare('SELECT * FROM payroll_runs WHERE id = ?').get(runId) as PayrollRun | undefined
+  if (!run) return
+  if (run.status !== 'paid') {
+    voidEntriesFor(db, 'payroll_run', runId)
+    return
+  }
+
+  const lines = db.prepare('SELECT * FROM payroll_lines WHERE run_id = ?').all(runId) as PayrollLine[]
+  if (lines.length === 0) return
+
+  const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
+  const payrollExpenseAccount = accounts.find((a) => a.subtype === 'payroll')
+  if (!payrollExpenseAccount) return // no payroll expense account configured - nothing sane to post
+
+  let gross = 0
+  let onaEmployee = 0
+  let onaEmployer = 0
+  let ofatmaEmployer = 0
+  let iriWithheld = 0
+  let netPay = 0
+  let otherDeductions = 0
+  for (const l of lines) {
+    gross = round2(gross + l.gross_salary_htg)
+    onaEmployee = round2(onaEmployee + l.ona_employee_htg)
+    onaEmployer = round2(onaEmployer + l.ona_employer_htg)
+    ofatmaEmployer = round2(ofatmaEmployer + l.ofatma_employer_htg)
+    iriWithheld = round2(iriWithheld + l.iri_withheld_htg)
+    netPay = round2(netPay + l.net_pay_htg)
+    otherDeductions = round2(otherDeductions + l.other_deductions_htg)
+  }
+
+  const postingLines: PostingLine[] = [
+    { accountId: payrollExpenseAccount.id, currency: 'HTG', exchangeRate: 1, debit: gross, credit: 0 }
+  ]
+  if (onaEmployer) {
+    postingLines.push({
+      accountId: resolveAccountId(db, 'ona_employer_expense'),
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: onaEmployer,
+      credit: 0
+    })
+  }
+  if (ofatmaEmployer) {
+    postingLines.push({
+      accountId: resolveAccountId(db, 'ofatma_employer_expense'),
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: ofatmaEmployer,
+      credit: 0
+    })
+  }
+
+  const onaPayableTotal = round2(onaEmployee + onaEmployer)
+  if (onaPayableTotal) {
+    postingLines.push({
+      accountId: resolveAccountId(db, 'ona_employee_payable'),
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: 0,
+      credit: onaPayableTotal
+    })
+  }
+  if (ofatmaEmployer) {
+    postingLines.push({
+      accountId: resolveAccountId(db, 'ofatma_payable'),
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: 0,
+      credit: ofatmaEmployer
+    })
+  }
+  if (iriWithheld) {
+    postingLines.push({
+      accountId: resolveAccountId(db, 'iri_withholding_payable'),
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: 0,
+      credit: iriWithheld
+    })
+  }
+  postingLines.push({
+    accountId: resolveAccountId(db, cashRole),
+    currency: 'HTG',
+    exchangeRate: 1,
+    debit: 0,
+    credit: netPay
+  })
+  // other_deductions_htg (rare, always 0 from the current payroll run
+  // calculator - see payroll.ts) reduces net pay without this schema having
+  // a dedicated liability account for it. Credited back to the payroll
+  // expense account itself as a contra so the entry still balances instead
+  // of silently going out of balance the day something starts setting it.
+  if (otherDeductions) {
+    postingLines.push({
+      accountId: payrollExpenseAccount.id,
+      currency: 'HTG',
+      exchangeRate: 1,
+      debit: 0,
+      credit: otherDeductions
+    })
+  }
+
+  postEntry(db, {
+    entryDate: run.pay_date,
+    memo: `Peman Salè ${run.pay_date}`,
+    sourceType: 'payroll_run',
+    sourceId: runId,
+    lines: postingLines
   })
 }

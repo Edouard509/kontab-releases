@@ -9,7 +9,8 @@ const COLORS: Record<string, string> = {
   paid: 'bg-brand-100 text-brand-700',
   overdue: 'bg-red-100 text-red-700',
   void: 'bg-ink-100 text-ink-400',
-  unpaid: 'bg-amber-100 text-amber-700'
+  unpaid: 'bg-amber-100 text-amber-700',
+  finalized: 'bg-blue-100 text-blue-700'
 }
 
 export default function StatusBadge({ status }: { status: string }): React.JSX.Element {
