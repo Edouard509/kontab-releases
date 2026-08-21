@@ -354,7 +354,14 @@ export default function BillForm(): React.JSX.Element {
                   {table.getHeaderGroups().map((headerGroup) => (
                     <tr key={headerGroup.id}>
                       {headerGroup.headers.map((header) => (
-                        <th key={header.id} style={{ width: header.getSize() }}>
+                        // size:999 on the description column is a "grow to
+                        // fill" sentinel, not a literal pixel width - see the
+                        // identical fix/comment in InvoiceForm.tsx, which
+                        // this form mirrors.
+                        <th
+                          key={header.id}
+                          style={header.getSize() === 999 ? undefined : { width: header.getSize() }}
+                        >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                         </th>
                       ))}

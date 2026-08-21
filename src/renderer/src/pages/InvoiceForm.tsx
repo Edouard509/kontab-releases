@@ -354,7 +354,18 @@ export default function InvoiceForm(): React.JSX.Element {
                   {table.getHeaderGroups().map((headerGroup) => (
                     <tr key={headerGroup.id}>
                       {headerGroup.headers.map((header) => (
-                        <th key={header.id} style={{ width: header.getSize() }}>
+                        // size:999 on the description column is a "grow to
+                        // fill" sentinel, not a literal pixel width - under
+                        // table-layout:fixed, leaving its width unset is what
+                        // actually makes the browser give it the remaining
+                        // space, instead of taking it literally and forcing
+                        // the whole table into horizontal scroll (verified
+                        // by actually running the app - it was 999px wide
+                        // and off-screen without this).
+                        <th
+                          key={header.id}
+                          style={header.getSize() === 999 ? undefined : { width: header.getSize() }}
+                        >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                         </th>
                       ))}
