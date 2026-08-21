@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { randomUUID } from 'crypto'
 import { openCompanyDb } from '../db/company'
+import { cashRoleFor, postEntry, resolveAccountId, voidEntriesFor } from '../ledger/postingService'
 import type { Invoice, Payment } from '../../shared/types'
 import { deriveStatus, round2 } from './invoices'
 
@@ -26,6 +27,41 @@ function recalcInvoice(db: ReturnType<typeof openCompanyDb>, invoiceId: string):
   db.prepare(
     "UPDATE invoices SET amount_paid = ?, status = ?, updated_at = datetime('now') WHERE id = ?"
   ).run(amountPaid, status, invoiceId)
+}
+
+// Dr Cash/Bank (by method + currency, see cashRoleFor) / Cr Accounts
+// Receivable. Invoice-level posting (postInvoiceEntry in invoices.ts)
+// doesn't depend on amount_paid, so a payment only ever needs to post or
+// void its own entry - the invoice's entry is untouched.
+function postPaymentEntry(db: ReturnType<typeof openCompanyDb>, paymentId: string): void {
+  const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId) as Payment | undefined
+  if (!payment) {
+    voidEntriesFor(db, 'payment', paymentId)
+    return
+  }
+  postEntry(db, {
+    entryDate: payment.date,
+    memo: 'Peman fakti',
+    sourceType: 'payment',
+    sourceId: paymentId,
+    lines: [
+      {
+        accountId: resolveAccountId(db, cashRoleFor(payment.method, payment.currency)),
+        currency: payment.currency,
+        exchangeRate: payment.exchange_rate,
+        debit: payment.amount,
+        credit: 0
+      },
+      {
+        accountId: resolveAccountId(db, 'accounts_receivable'),
+        contactId: payment.contact_id,
+        currency: payment.currency,
+        exchangeRate: payment.exchange_rate,
+        debit: 0,
+        credit: payment.amount
+      }
+    ]
+  })
 }
 
 export function registerPaymentHandlers(): void {
@@ -67,6 +103,7 @@ export function registerPaymentHandlers(): void {
         notes: input.notes ?? null
       })
       recalcInvoice(db, input.invoice_id)
+      postPaymentEntry(db, id)
     })
     tx()
     return db.prepare('SELECT * FROM payments WHERE id = ?').get(id) as Payment
@@ -76,6 +113,7 @@ export function registerPaymentHandlers(): void {
     const db = openCompanyDb(companyId)
     const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(id) as Payment | undefined
     const tx = db.transaction(() => {
+      voidEntriesFor(db, 'payment', id)
       db.prepare('DELETE FROM payments WHERE id = ?').run(id)
       if (payment?.invoice_id) recalcInvoice(db, payment.invoice_id)
     })

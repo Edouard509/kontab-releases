@@ -26,13 +26,28 @@ export function registerReportHandlers(): void {
         )
         .all(periodStart, periodEnd) as { account_id: string | null; total: number }[]
 
+      // Expense side of P&L used to only look at the ad-hoc `expenses` table -
+      // it missed every posted vendor bill (bill_items), which would have
+      // understated expenses (and overstated net income) for any company
+      // using Bills instead of/alongside Expenses. Summed in each document's
+      // own currency without FX conversion, same simplification the rest of
+      // this file already applies to invoices/expenses.
       const expenseRows = db
         .prepare(
-          `SELECT account_id, SUM(amount) as total FROM expenses
-           WHERE date >= ? AND date <= ?
+          `SELECT account_id, SUM(amount) as total FROM (
+             SELECT account_id, amount FROM expenses WHERE date >= ? AND date <= ?
+             UNION ALL
+             SELECT bi.account_id as account_id, bi.amount as amount
+             FROM bill_items bi JOIN bills b ON b.id = bi.bill_id
+             WHERE b.status != 'draft' AND b.status != 'void'
+               AND b.bill_date >= ? AND b.bill_date <= ?
+           )
            GROUP BY account_id`
         )
-        .all(periodStart, periodEnd) as { account_id: string | null; total: number }[]
+        .all(periodStart, periodEnd, periodStart, periodEnd) as {
+        account_id: string | null
+        total: number
+      }[]
 
       const fallbackIncomeAccount = accounts.find((a) => a.subtype === 'sales')
       const fallbackExpenseAccount = accounts.find((a) => a.subtype === 'other_expense')
@@ -90,15 +105,31 @@ export function registerReportHandlers(): void {
       )
       .get(asOf) as { total: number }
 
+    // Money paid out against a vendor bill leaves the bank same as an
+    // expense payment does - missing this made cash look bigger than it
+    // actually is for any company using Bills.
+    const billCashOutRow = db
+      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM bill_payments WHERE date <= ?')
+      .get(asOf) as { total: number }
+
     const payableRow = db
       .prepare(
         "SELECT COALESCE(SUM(amount + tax_amount), 0) as total FROM expenses WHERE status = 'unpaid' AND date <= ?"
       )
       .get(asOf) as { total: number }
 
-    const cash = Math.round((cashInRow.total - cashOutRow.total) * 100) / 100
+    // Unpaid vendor bills are payables just as much as unpaid ad-hoc
+    // expenses are - this table used to be invisible to the Balance Sheet.
+    const billsPayableRow = db
+      .prepare(
+        `SELECT COALESCE(SUM(total - amount_paid), 0) as total FROM bills
+         WHERE status != 'draft' AND status != 'void' AND bill_date <= ?`
+      )
+      .get(asOf) as { total: number }
+
+    const cash = Math.round((cashInRow.total - cashOutRow.total - billCashOutRow.total) * 100) / 100
     const receivable = Math.round(receivableRow.total * 100) / 100
-    const payable = Math.round(payableRow.total * 100) / 100
+    const payable = Math.round((payableRow.total + billsPayableRow.total) * 100) / 100
 
     const cashAccount = accounts.find((a) => a.subtype === 'cash')
     const arAccount = accounts.find((a) => a.subtype === 'accounts_receivable')
@@ -203,11 +234,23 @@ export function registerReportHandlers(): void {
       .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM expenses WHERE date >= ? AND date <= ?')
       .get(monthStart, monthEnd) as { total: number }
 
+    // Same gap as profitAndLoss's expense side - vendor bills used to be
+    // invisible here too.
+    const billExpenseRow = db
+      .prepare(
+        `SELECT COALESCE(SUM(subtotal), 0) as total FROM bills
+         WHERE status != 'draft' AND status != 'void' AND bill_date >= ? AND bill_date <= ?`
+      )
+      .get(monthStart, monthEnd) as { total: number }
+
     const cashInRow = db
       .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM payments WHERE date <= ?')
       .get(today) as { total: number }
     const cashOutRow = db
       .prepare("SELECT COALESCE(SUM(amount + tax_amount), 0) as total FROM expenses WHERE status = 'paid' AND date <= ?")
+      .get(today) as { total: number }
+    const billCashOutRow = db
+      .prepare('SELECT COALESCE(SUM(amount), 0) as total FROM bill_payments WHERE date <= ?')
       .get(today) as { total: number }
 
     const recentInvoices = db
@@ -218,8 +261,8 @@ export function registerReportHandlers(): void {
       totalReceivable: Math.round(receivableRow.total * 100) / 100,
       totalOverdue: Math.round(overdueRow.total * 100) / 100,
       revenueThisMonth: Math.round(revenueRow.total * 100) / 100,
-      expensesThisMonth: Math.round(expenseRow.total * 100) / 100,
-      cashPosition: Math.round((cashInRow.total - cashOutRow.total) * 100) / 100,
+      expensesThisMonth: Math.round((expenseRow.total + billExpenseRow.total) * 100) / 100,
+      cashPosition: Math.round((cashInRow.total - cashOutRow.total - billCashOutRow.total) * 100) / 100,
       recentInvoices
     }
     return result

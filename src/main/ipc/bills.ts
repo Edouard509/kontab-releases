@@ -2,7 +2,8 @@ import { ipcMain } from 'electron'
 import { randomUUID } from 'crypto'
 import { openCompanyDb } from '../db/company'
 import { round2 } from './invoices'
-import type { Bill, BillItem, BillWithItems, TaxRate } from '../../shared/types'
+import { postEntry, resolveAccountId, voidEntriesFor, type PostingLine } from '../ledger/postingService'
+import type { Account, Bill, BillItem, BillWithItems, TaxRate } from '../../shared/types'
 
 interface BillItemInput {
   description: string
@@ -61,6 +62,66 @@ function deriveBillStatus(
   if (amountPaid > 0 && amountPaid < total) return 'partial'
   if (dueDate && new Date(dueDate).getTime() < Date.now() && amountPaid < total) return 'overdue'
   return 'open'
+}
+
+// Dr Expense accounts (per line, subtotal portion) + Dr TCA Collected (tax
+// portion, as a contra-reduction) / Cr Accounts Payable (total). Kontab
+// doesn't carry a separate "input VAT recoverable" asset account - TCA paid
+// on a purchase nets against the same tca_collected liability account TCA
+// on sales credits into, which is exactly the tcaDue = tcaCollected -
+// tcaDeductible netting DgiDashboard already does at the reporting layer;
+// this just makes that netting show up in the ledger too instead of only
+// in that one dashboard's live SQL.
+function postBillEntry(db: ReturnType<typeof openCompanyDb>, billId: string): void {
+  const bill = db.prepare('SELECT * FROM bills WHERE id = ?').get(billId) as Bill | undefined
+  if (!bill) return
+  if (bill.status === 'draft' || bill.status === 'void') {
+    voidEntriesFor(db, 'bill', billId)
+    return
+  }
+
+  const items = db.prepare('SELECT * FROM bill_items WHERE bill_id = ?').all(billId) as BillItem[]
+  const accounts = db.prepare('SELECT * FROM accounts').all() as Account[]
+  const accountMap = new Map(accounts.map((a) => [a.id, a]))
+  const fallbackExpense = accounts.find((a) => a.subtype === 'other_expense')
+
+  const expenseTotals = new Map<string, number>()
+  for (const item of items) {
+    const acc = (item.account_id ? accountMap.get(item.account_id) : undefined) ?? fallbackExpense
+    if (!acc) continue
+    expenseTotals.set(acc.id, round2((expenseTotals.get(acc.id) ?? 0) + item.amount))
+  }
+
+  const lines: PostingLine[] = [
+    {
+      accountId: resolveAccountId(db, 'accounts_payable'),
+      contactId: bill.vendor_id,
+      currency: bill.currency,
+      exchangeRate: bill.exchange_rate,
+      debit: 0,
+      credit: bill.total
+    }
+  ]
+  for (const [accountId, amount] of expenseTotals) {
+    lines.push({ accountId, currency: bill.currency, exchangeRate: bill.exchange_rate, debit: amount, credit: 0 })
+  }
+  if (bill.tax_amount) {
+    lines.push({
+      accountId: resolveAccountId(db, 'tca_collected'),
+      currency: bill.currency,
+      exchangeRate: bill.exchange_rate,
+      debit: bill.tax_amount,
+      credit: 0
+    })
+  }
+
+  postEntry(db, {
+    entryDate: bill.bill_date,
+    memo: `Fakti founisè ${bill.number}`,
+    sourceType: 'bill',
+    sourceId: billId,
+    lines
+  })
 }
 
 function nextBillNumber(db: ReturnType<typeof openCompanyDb>): string {
@@ -158,6 +219,7 @@ export function registerBillHandlers(): void {
           idx
         )
       })
+      postBillEntry(db, id)
     })
     tx()
 
@@ -208,6 +270,7 @@ export function registerBillHandlers(): void {
           idx
         )
       })
+      postBillEntry(db, id)
     })
     tx()
 
@@ -216,7 +279,12 @@ export function registerBillHandlers(): void {
 
   ipcMain.handle('bills:delete', (_e, companyId: string, id: string) => {
     const db = openCompanyDb(companyId)
+    const paymentIds = (
+      db.prepare('SELECT id FROM bill_payments WHERE bill_id = ?').all(id) as { id: string }[]
+    ).map((p) => p.id)
     const tx = db.transaction(() => {
+      for (const paymentId of paymentIds) voidEntriesFor(db, 'bill_payment', paymentId)
+      voidEntriesFor(db, 'bill', id)
       db.prepare('DELETE FROM bill_payments WHERE bill_id = ?').run(id)
       db.prepare('DELETE FROM bill_items WHERE bill_id = ?').run(id)
       db.prepare('DELETE FROM bills WHERE id = ?').run(id)
@@ -227,7 +295,11 @@ export function registerBillHandlers(): void {
 
   ipcMain.handle('bills:setStatus', (_e, companyId: string, id: string, status: Bill['status']) => {
     const db = openCompanyDb(companyId)
-    db.prepare("UPDATE bills SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id)
+    const tx = db.transaction(() => {
+      db.prepare("UPDATE bills SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id)
+      postBillEntry(db, id)
+    })
+    tx()
     return db.prepare('SELECT * FROM bills WHERE id = ?').get(id) as Bill
   })
 }

@@ -138,7 +138,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ jours',
     contact: 'Contact',
     warningNotDoubleEntry:
-      'Kontab tient une comptabilité simplifiée (trésorerie et créances/dettes). Pour une comptabilité complète en partie double, consultez un comptable agréé.',
+      'Kontab tient un grand livre en partie double pour les factures, factures fournisseurs et paiements. Ces rapports sont toutefois calculés directement à partir des documents sources, pas encore du grand livre.',
     file: 'Fichier',
     employees: 'Employés',
     banking: 'Banque',
@@ -297,7 +297,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ days',
     contact: 'Contact',
     warningNotDoubleEntry:
-      'Kontab keeps simplified books (cash position and receivables/payables). For full double-entry accounting, consult a licensed accountant.',
+      "Kontab posts a real double-entry ledger for invoices, bills, and payments. These reports are still computed directly from source documents, though, not yet from the ledger itself.",
     file: 'File',
     employees: 'Employees',
     banking: 'Banking',
@@ -456,7 +456,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     days90plus: '90+ jou',
     contact: 'Kontak',
     warningNotDoubleEntry:
-      'Kontab kenbe yon kontabilite senplifye (pozisyon kach ak sa yo dwe/sa yo dwe w). Pou yon kontabilite konplè an pati doub, konsilte yon kontab agreye.',
+      'Kontab kenbe yon liv jounal an pati doub pou fakti, fakti founisè, ak peman. Rapò sa yo, pou kounye a, kalkile dirèkteman apati dokiman orijinal yo, poko apati liv jounal la.',
     file: 'Fichye',
     employees: 'Anplwaye',
     banking: 'Bankè',
