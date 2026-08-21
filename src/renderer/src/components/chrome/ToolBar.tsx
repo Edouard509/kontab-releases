@@ -17,6 +17,9 @@ export default function ToolBar(): React.JSX.Element {
       <button type="button" className="qb-toolbar-btn" onClick={() => navigate('/invoices/new')}>
         🧾 {t('newInvoice')}
       </button>
+      <button type="button" className="qb-toolbar-btn" onClick={() => navigate('/bills/new')}>
+        📑 {t('newBill')}
+      </button>
       <button type="button" className="qb-toolbar-btn" onClick={() => navigate('/expenses/new')}>
         💸 {t('newExpense')}
       </button>
@@ -29,16 +32,6 @@ export default function ToolBar(): React.JSX.Element {
       </button>
       <button type="button" className="qb-toolbar-btn" onClick={() => navigate('/dgi')}>
         🏛️ {t('dgiTax')}
-      </button>
-
-      <button
-        type="button"
-        className="qb-toolbar-btn qb-chat-btn ml-auto"
-        onClick={() => navigate('/settings')}
-        aria-label="Chat"
-        title="Chat"
-      >
-        <span aria-hidden="true" className="text-base leading-none">💬</span>
       </button>
     </div>
   )

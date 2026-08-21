@@ -117,19 +117,6 @@
   border-color: var(--qb-toolbar-border);
 }
 
-.qb-chat-btn {
-  min-width: 2rem;
-  padding-inline: 0.5rem;
-  justify-content: center;
-  background: #ffffff;
-  border-color: var(--qb-toolbar-border);
-}
-
-.qb-chat-btn:hover {
-  background: #f3f7f5;
-  border-color: #158554;
-}
-
 /* ============================= Status bar ================================= */
 
 .qb-statusbar {
